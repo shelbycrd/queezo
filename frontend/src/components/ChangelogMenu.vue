@@ -34,7 +34,7 @@ useEvent(document, 'keydown', event => { if (event.key === 'Escape' && open.valu
 <template>
   <div ref="root" class="changelog-menu">
     <button id="open-changelog" type="button" class="topbar-icon secondary flat-button changelog-trigger" aria-label="What’s new" aria-haspopup="dialog" aria-controls="changelog-panel" :aria-expanded="open" @click="toggle">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/><path d="M20 15.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1z"/><path d="M5 22h14"/></svg>
     </button>
     <section v-show="open" id="changelog-panel" ref="panel" class="changelog-panel" role="dialog" aria-label="What’s New" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)">
       <h2>What’s New</h2>

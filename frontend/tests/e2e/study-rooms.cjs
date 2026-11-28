@@ -76,9 +76,8 @@ async function call(context, method, path, data, csrf, expected) {
     await notificationsReady;
     await guestPage.getByText('You’re all caught up').waitFor();
     await hostPage.goto('/#/dashboard');
-    await hostPage.locator('#open-friends').click();
-    await hostPage.locator('.friend-row summary').filter({hasText:'Bob'}).click();
-    await hostPage.getByRole('button',{name:'Invite to Study'}).click();
+    await hostPage.locator('.home-friend-row').filter({hasText:'Bob'}).click();
+    await hostPage.getByRole('menuitem',{name:'Invite to Study Room'}).click();
     await hostPage.getByRole('heading',{name:'Lobby'}).waitFor();
     assert.equal(await hostPage.locator('.site-header').isVisible(),false);
     await hostPage.getByRole('heading',{name:"Alice's Room"}).waitFor();

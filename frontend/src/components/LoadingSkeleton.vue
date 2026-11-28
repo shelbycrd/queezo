@@ -79,7 +79,7 @@ const range = n => Array.from({length: n}, (_, index) => index + 1);
         <aside class="home-widgets">
           <section class="panel streak-panel"><div class="section-heading"><span class="sk sk-line sk-h2" style="width:110px"></span></div><span class="sk sk-line sk-streak"></span><span class="sk sk-line sk-text" style="width:90%"></span>
             <div class="study-week"><span v-for="n in 7" :key="n" class="sk sk-weekday"></span></div></section>
-          <section class="panel friends-panel home-friends"><div class="section-heading"><span class="sk sk-line sk-h2" style="width:80px"></span><span class="sk sk-btn sk-btn-small sk-btn-wide"></span></div>
+          <section class="panel friends-panel home-friends"><div class="section-heading"><span class="sk sk-line sk-h2" style="width:80px"></span></div>
             <div class="sk-rows"><div v-for="n in 3" :key="n" class="sk-row-plain"><span class="sk sk-avatar"></span><div class="sk-stack"><span class="sk sk-line sk-strong" :style="{width: width(n)}"></span><span class="sk sk-line sk-small" style="width:34%"></span></div></div></div></section>
         </aside>
       </div>

@@ -3,12 +3,11 @@ import {computed, onScopeDispose, ref, watch} from 'vue';
 import {api} from '../../js/api.js';
 import {icon} from '../../js/icons.js';
 import {account} from '../services/session.js';
-import {avatarUrl, profilePath} from '../services/profiles.js';
-import {friendsOpen, openFriends} from '../services/friends.js';
-import {greeting, sortFriends} from '../services/home.js';
+import {greeting} from '../services/home.js';
 import {useNow} from '../composables/clock.js';
 import {useLifetime, useResource} from '../composables/lifecycle.js';
 import DeckTile from '../components/DeckTile.vue';
+import HomeFriends from '../components/HomeFriends.vue';
 import HomeSchedule from '../components/HomeSchedule.vue';
 import LoadingSkeleton from '../components/LoadingSkeleton.vue';
 import ResourceState from '../components/ResourceState.vue';
@@ -72,17 +71,6 @@ function update() {
 function scroll(left) {
   track.value?.scrollBy({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 }
-
-// Friends widget: one read on open, refreshed when the Friends drawer closes. No polling.
-const friends = ref(null), friendsFailed = ref(false);
-async function loadFriends() {
-  try {
-    const result = await api('/friends', {signal});
-    if (active()) { friends.value = sortFriends(result.friends); friendsFailed.value = false; }
-  } catch { if (active() && !friends.value) friendsFailed.value = true; }
-}
-void loadFriends();
-watch(friendsOpen, open => { if (!open) void loadFriends(); });
 </script>
 <template>
   <ResourceState v-if="!data" :error="error" variant="home"/>
@@ -118,17 +106,7 @@ watch(friendsOpen, open => { if (!open) void loadFriends(); });
         <div class="home-counts"><span><strong>{{ data.stats.deck_count }}</strong> decks</span><span><strong>{{ data.stats.card_count }}</strong> flashcards</span></div>
       </section>
 
-      <section class="panel friends-panel home-friends" aria-labelledby="home-friends-heading">
-        <div class="section-heading"><h2 id="home-friends-heading">Friends</h2><button type="button" id="home-friends" class="secondary small flat-button" @click="openFriends">Manage</button></div>
-        <LoadingSkeleton v-if="!friends && !friendsFailed" variant="list" :count="3" label="Loading friends…"/>
-        <p v-else-if="friendsFailed" class="muted">Couldn’t load your friends.</p>
-        <ul v-else-if="friends.length" class="home-friend-list">
-          <li v-for="friend in friends" :key="friend.username"><a :href="profilePath(friend.username)">
-            <span class="friend-avatar" aria-hidden="true"><img :src="avatarUrl(friend.avatar)" alt="" width="32" height="32"><span class="presence-dot" :class="friend.online ? 'online' : 'offline'"></span></span>
-            <span class="home-friend-name"><strong>{{ friend.display_name }}</strong><small>{{ friend.online ? 'Online' : 'Offline' }}</small></span></a></li>
-        </ul>
-        <p v-else class="muted">No friends yet. <button type="button" class="link-button" @click="openFriends">Add a friend</button></p>
-      </section>
+      <HomeFriends/>
     </aside>
   </div>
 </template>

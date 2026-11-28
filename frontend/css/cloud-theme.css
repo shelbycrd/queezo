@@ -428,16 +428,17 @@ body:not(.signed-in) main { margin: 0 auto; padding: 32px 24px 48px; max-width: 
 
 #notifications-panel { top: 83px; right: 44px; border-radius: 27px; border: 1px solid #e0eafb; box-shadow: 0 15px 40px #38588c18; }
 
+/* Add Friends and Requests: a centred popup, opened from the Home friends panel. */
 #friends-drawer {
-  position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0;
-  width: min(430px, calc(100% - 20px)); height: 100dvh; max-height: none;
-  border: 1px solid #dce8f6; border-radius: 28px 0 0 28px;
-  background: #eaf3fd; color: var(--ink); box-shadow: -12px 0 45px #294a782b;
-  overflow: auto; overscroll-behavior: contain;
+  margin: auto; padding: 0; width: min(520px, calc(100% - 28px)); max-height: min(640px, calc(100dvh - 28px));
+  border: 1px solid #dce8f6; border-radius: 28px; background: #eaf3fd; color: var(--ink);
+  box-shadow: 0 24px 70px #294a783d; overflow: auto; overscroll-behavior: contain;
 }
-#friends-drawer[open] { animation: friends-slide-in .2s ease-out; }
-#friends-drawer::backdrop { background: #2e46662b; }
-@keyframes friends-slide-in { from { transform: translateX(100%); } }
+#friends-drawer[open] { animation: friends-pop-in .18s ease-out; }
+#friends-drawer::backdrop { background: #2e46662b; overflow: hidden; overscroll-behavior: contain; }
+@keyframes friends-pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+#friends-drawer .friend-request-panel { background: #fff; }
+#friends-drawer .friend-request-panel + .friend-request-panel { margin-top: 0; }
 .friends-content { min-height: 100%; padding: 22px clamp(14px, 4vw, 26px); }
 .friends-content .drawer-heading { margin-bottom: 14px; }
 .friends-content .drawer-heading h2 { font-size: 1.4rem; }
@@ -605,7 +606,12 @@ body:not(.signed-in) main { margin: 0 auto; padding: 32px 24px 48px; max-width: 
 .home-greeting { font-size: clamp(1.5rem, 2.6vw, 2.1rem); color: #4f78c2; letter-spacing: -.03em; margin: 0 0 18px; overflow-wrap: anywhere; }
 @media (min-width: 1200px) {
   .home-dashboard { grid-template-columns: minmax(0, 1fr) minmax(260px, 310px); gap: 28px; }
-  .home-widgets { position: sticky; top: 24px; }
+  /* Not sticky: the column scrolls with the page. Friends fills what is left of the centre column's height,
+     and its list scrolls inside (contain: size keeps the list from making the row taller than the centre). */
+  .home-dashboard { align-items: stretch; }
+  .home-widgets { grid-template-rows: auto minmax(0, 1fr); }
+  .home-widgets .home-friends { contain: size; min-height: 240px; display: flex; flex-direction: column; }
+  .home-widgets .home-friend-list { max-height: none; flex: 1 1 auto; min-height: 0; }
 }
 @media (min-width: 761px) and (max-width: 1199px) {
   .home-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
@@ -627,8 +633,13 @@ body:not(.signed-in) main { margin: 0 auto; padding: 32px 24px 48px; max-width: 
 .home-widgets .study-week { gap: 4px; }
 .home-widgets .day-dot svg { width: 13px; height: 13px; }
 .home-friend-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }
-.home-friend-list a { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 12px; text-decoration: none; color: inherit; }
-.home-friend-list a:hover { background: #f2f6ff; }
+.home-friend-row { display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; padding: 5px 6px; border: 0; border-radius: 12px; background: transparent; box-shadow: none; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.home-friend-row:hover, .home-friend-row[aria-expanded="true"] { background: #f2f6ff; }
+.home-friend-search { width: 100%; margin: 0 0 8px; padding: 8px 14px; border-radius: 18px; }
+.home-friends .section-heading { flex-wrap: wrap; gap: 8px; }
+.home-friends .section-heading button { margin-left: auto; font-size: .76rem; padding: 6px 12px; }
+.friend-popout { position: fixed; z-index: 60; display: grid; gap: 7px; padding: 10px; background: #fff; border: 1px solid #deeaf8; border-radius: 18px; box-shadow: 0 14px 34px #3b5b8d26; box-sizing: border-box; }
+.friend-popout a { text-align: center; text-decoration: none; }
 .home-friend-list .friend-avatar { flex-basis: 32px; width: 32px; height: 32px; }
 .home-friend-list .presence-dot { width: 10px; height: 10px; }
 .home-friend-name { min-width: 0; display: grid; line-height: 1.25; }

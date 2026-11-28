@@ -128,7 +128,7 @@ test('search addresses are normalised and bounded', () => {
 
 test('the top bar keeps the existing controls and hides in immersive study views', () => {
   const app = read('../src/App.vue');
-  for (const id of ['open-friends', 'open-notifications', 'account-dropdown', 'notifications-panel']) assert.ok(app.includes(`id="${id}"`), id);
+  for (const id of ['open-notifications', 'account-dropdown', 'notifications-panel']) assert.ok(app.includes(`id="${id}"`), id);
   assert.match(app, /<GlobalSearch/);
   assert.match(app, /<ChangelogMenu/);
   const css = read('../css/top-bar.css');
