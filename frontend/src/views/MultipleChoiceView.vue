@@ -7,7 +7,8 @@ import {authVersion} from '../../js/auth-state.js';
 import {chooseSharedStudy, chooseStudy} from '../services/study-dialog.js';
 import {playAnswerSound, preparePageSound} from '../../js/audio.js';
 import {closeIcon,plural} from '../services/format.js';
-import {useLifetime} from '../composables/lifecycle.js';
+import {useEvent, useLifetime} from '../composables/lifecycle.js';
+import {optionShortcut} from '../services/shortcuts.js';
 import CardContent from '../components/CardContent.vue';
 import LoadingSkeleton from '../components/LoadingSkeleton.vue';
 
@@ -28,6 +29,12 @@ const FAILURE_LABELS = {
 
 const {sessionId} = defineProps({sessionId:String});
 const {active} = useLifetime(), accountVersion = authVersion();
+// Number keys answer with the matching option; a disabled (graded, eliminated or pending) option ignores them.
+useEvent(document, 'keydown', event => {
+  const index = optionShortcut(event, {dialogOpen: Boolean(document.querySelector('dialog[open]'))});
+  const button = index < 0 ? null : document.querySelectorAll('.mc-option')[index];
+  if (button && !button.matches(':disabled')) { event.preventDefault(); button.click(); }
+});
 const view = shallowRef({}), choosing = ref(false);
 const focus = ref(), feedback = ref(), clockNow = ref(Date.now());
 const session = computed(() => view.value.session);

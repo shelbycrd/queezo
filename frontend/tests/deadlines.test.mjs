@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {deadlineQuery, localDateKey, monthDays, parseOffsets, rememberView, savedView, shiftMonth,
+import {dateLabel, dateTimeLabel, deadlineQuery, groupDeadlines, localDateKey, monthDays, parseOffsets, rememberView, savedView, shiftMonth,
   upcomingDeadlines, urgency} from '../src/services/deadlines.js';
 
 const item = (id, due_at, status = 'pending') => ({id, due_at, status});
@@ -14,6 +14,27 @@ test('urgency uses the exact due instant, local today and the next 72 hours', ()
   assert.equal(urgency(item(4,local(30,18).toISOString()), now),'soon');
   assert.equal(urgency(item(5,local(28,11).toISOString(),'completed'), now),null);
   assert.equal(urgency(item(6,new Date(2026,11,2,12).toISOString()), now),'upcoming');
+});
+
+test('active groups omit empty sections, ignore completed tasks, and sort by due instant', () => {
+  const now = local(25, 12);
+  const rows = [
+    item(5, local(28, 11).toISOString()), item(3, local(25, 18).toISOString()),
+    item(4, local(26, 11).toISOString()), item(2, local(25, 13).toISOString()),
+    item(1, local(25, 11).toISOString()), item(7, new Date(2026, 11, 1, 12).toISOString()),
+    item(6, local(25, 10).toISOString(), 'completed'),
+  ];
+  assert.deepEqual(groupDeadlines(rows, now).map(group => [group.label, group.items.map(row => row.id)]), [
+    ['Overdue', [1]], ['Today', [2, 3]], ['Tomorrow', [4]], ['This Week', [5]], ['Later', [7]],
+  ]);
+  assert.deepEqual(groupDeadlines([rows[0]], now).map(group => group.label), ['This Week']);
+});
+
+test('history formats completion with both a date and local time', () => {
+  const completed = local(28, 16);
+  const label = dateTimeLabel(completed.toISOString());
+  assert.ok(label.includes(completed.toLocaleDateString(undefined, {dateStyle:'medium'})));
+  assert.ok(label.includes(completed.toLocaleTimeString(undefined, {timeStyle:'short'})));
 });
 
 test('Home shows the first four unfinished deadlines in urgency and due-time order', () => {
@@ -34,6 +55,21 @@ test('calendar uses Monday-first full weeks and handles year changes and leap da
   assert.equal(shiftMonth('1900-01',-1),'1900-01');
   assert.equal(shiftMonth('9998-12',1),'9998-12');
   assert.equal(localDateKey(new Date(2026,0,2,1,15)),'2026-01-02');
+});
+
+test('Home orders deadlines across years by due instant and preserves each entered calendar date', () => {
+  const rows = [
+    {...item(1, '2027-01-01T08:30:00Z'), due_date:'2027-01-01', timezone:'America/Los_Angeles'},
+    {...item(2, '2026-12-31T16:30:00Z', 'in_progress'), due_date:'2027-01-01', timezone:'Asia/Manila'},
+    {...item(3, '2026-12-31T19:00:00Z'), due_date:'2026-12-31', timezone:'UTC'},
+    {...item(4, '2026-12-31T15:00:00Z', 'completed'), due_date:'2026-12-31', timezone:'UTC'},
+  ];
+  const [first, second, third] = upcomingDeadlines(rows);
+  assert.deepEqual([first.id, second.id, third.id], [2, 3, 1]);
+  const format = new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeZone:'Asia/Manila'});
+  assert.equal(dateLabel(first.due_date), format.format(new Date(first.due_at)));
+  assert.notEqual(dateLabel(first.due_date), dateLabel(second.due_date));
+  assert.equal(urgency(first, new Date('2026-12-31T17:00:00Z')), 'overdue');
 });
 
 test('list, calendar and selected day use the same subject, type, status and priority filters', () => {

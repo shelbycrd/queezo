@@ -82,7 +82,7 @@ onScopeDispose(() => rows.clear());
       <ul v-if="shown.length" class="home-friend-list" @scroll.passive="close()">
         <li v-for="friend in shown" :key="friend.username">
           <button type="button" class="home-friend-row" aria-haspopup="menu" :aria-expanded="selected === friend.username" @click="toggle(friend, $event)">
-            <span class="friend-avatar" aria-hidden="true"><img :src="avatarUrl(friend.avatar)" alt="" width="32" height="32"><span class="presence-dot" :class="friend.online ? 'online' : 'offline'"></span></span>
+            <span class="friend-avatar" aria-hidden="true"><img :src="avatarUrl(friend.avatar)" alt="" width="42" height="42"><span class="presence-dot" :class="friend.online ? 'online' : 'offline'"></span></span>
             <span class="home-friend-name"><strong>{{ friend.display_name }}</strong><small>{{ friend.online ? 'Online' : 'Offline' }}</small></span>
           </button>
         </li>

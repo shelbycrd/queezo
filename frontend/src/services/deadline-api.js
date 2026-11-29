@@ -4,6 +4,7 @@ import {deadlineQuery} from './deadlines.js';
 
 export const deadlineChanges = ref(0);
 export const listDeadlines = (filters, options, signal) => api(deadlineQuery(filters, options), {signal});
+export const loadDeadlineSummary = signal => api('/deadlines/summary', {signal});
 export const getDeadline = (id, signal) => api('/deadlines/' + id, {signal});
 export const loadDeadlinePreferences = signal => api('/deadlines/preferences', {signal});
 export const checkDeadlineReminders = signal => api('/deadlines/reminders/check', {method:'POST', signal});

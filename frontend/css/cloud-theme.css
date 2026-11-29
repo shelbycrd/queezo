@@ -632,21 +632,48 @@ body:not(.signed-in) main { margin: 0 auto; padding: 32px 24px 48px; max-width: 
 .home-widgets .section-heading h2 { font-size: 1.02rem; }
 .home-widgets .study-week { gap: 4px; }
 .home-widgets .day-dot svg { width: 13px; height: 13px; }
-.home-friend-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }
-.home-friend-row { display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; padding: 5px 6px; border: 0; border-radius: 12px; background: transparent; box-shadow: none; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.home-friend-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; max-height: 360px; overflow-y: auto; }
+.home-friend-row { display: flex; justify-content: flex-start; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; box-shadow: none; text-align: left; color: inherit; font: inherit; cursor: pointer; }
 .home-friend-row:hover, .home-friend-row[aria-expanded="true"] { background: #f2f6ff; }
 .home-friend-search { width: 100%; margin: 0 0 8px; padding: 8px 14px; border-radius: 18px; }
 .home-friends .section-heading { flex-wrap: wrap; gap: 8px; }
 .home-friends .section-heading button { margin-left: auto; font-size: .76rem; padding: 6px 12px; }
 .friend-popout { position: fixed; z-index: 60; display: grid; gap: 7px; padding: 10px; background: #fff; border: 1px solid #deeaf8; border-radius: 18px; box-shadow: 0 14px 34px #3b5b8d26; box-sizing: border-box; }
 .friend-popout a { text-align: center; text-decoration: none; }
-.home-friend-list .friend-avatar { flex-basis: 32px; width: 32px; height: 32px; }
-.home-friend-list .presence-dot { width: 10px; height: 10px; }
+.home-friend-list .friend-avatar { flex-basis: 42px; width: 42px; height: 42px; }
+.home-friend-list .presence-dot { width: 12px; height: 12px; }
 .home-friend-name { min-width: 0; display: grid; line-height: 1.25; }
-.home-friend-name strong { font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-friend-name small { font-size: .7rem; color: var(--muted); }
+.home-friend-name strong { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-friend-name small { font-size: .78rem; color: var(--muted); }
 .home-friends .link-button { background: none; border: 0; padding: 0; box-shadow: none; color: #4f7fca; text-decoration: underline; font: inherit; }
 @media (max-width: 760px) {
   .explore-search { flex: 1 1 100%; order: 3; }
   .home-friend-list { max-height: none; }
 }
+/* Quality of life: Continue Studying and the shortcut reference. */
+.home-continue .section-heading { margin-bottom: 10px; }
+.continue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.continue-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 14px; background: #f7faff; }
+.continue-text { min-width: 0; display: grid; gap: 2px; }
+.continue-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-text small { color: var(--muted); font-size: .78rem; }
+.continue-row .button, .continue-row button { flex: none; }
+.shortcuts-dialog { width: min(440px, calc(100vw - 32px)); border: 1px solid #deeaf8; border-radius: 22px; padding: 22px; box-shadow: 0 18px 44px #3b5b8d33; }
+.shortcuts-dialog::backdrop { background: #1e2f4f40; }
+.shortcut-group { margin-top: 14px; }
+.shortcut-group h3 { font-size: .9rem; margin-bottom: 6px; color: #4f78c2; }
+.shortcut-group dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; align-items: center; }
+.shortcut-group dt, .shortcut-group dd { margin: 0; }
+.shortcuts-dialog kbd { display: inline-block; min-width: 26px; padding: 2px 8px; text-align: center; border: 1px solid #cddcf2; border-bottom-width: 2px; border-radius: 8px; background: #f7faff; font: inherit; font-weight: 700; font-size: .85rem; }
+.shortcut-note { margin: 14px 0 0; font-size: .8rem; }
+
+/* Bulk card selection and autosaved drafts. */
+.bulk-toolbar { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; margin: 10px 0; border-radius: 18px; }
+.bulk-toolbar select { max-width: 220px; min-width: 0; }
+.bulk-count { margin-right: auto; }
+.card-select { display: inline-flex; align-items: center; margin-right: 8px; cursor: pointer; }
+.card-select input { width: 20px; height: 20px; }
+.saved-card.is-selected { outline: 2px solid #8db6ee; outline-offset: 2px; }
+.draft-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; margin-bottom: 14px; border-radius: 16px; background: #eef5ff; border: 1px solid #cfe0f7; }
+.draft-notice p { margin: 0; flex: 1 1 260px; }
+.section-heading .card-order + button { margin-left: 8px; }

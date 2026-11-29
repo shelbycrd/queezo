@@ -1,5 +1,5 @@
 """Private deadline and reminder API."""
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -145,15 +145,15 @@ def list_deadlines(
         if due_from is None or due_to is None or (due_to - due_from).days >= 62:
             raise HTTPException(422, 'Calendar results require a date range of up to 62 days.')
         query = service.account_rows(
-            user.id, Deadline.due_on, Deadline.title, ScheduleSubject.color,
+            user.id, Deadline.due_on, Deadline.id, Deadline.title, ScheduleSubject.color,
             func.count().over(partition_by=Deadline.due_on).label('total'),
             func.row_number().over(partition_by=Deadline.due_on, order_by=(Deadline.due_at, Deadline.id)).label('position'),
         )
         matching = service.filter_rows(query, subject_id, type, status, priority, due_from, due_to).subquery()
-        rows = db.execute(select(matching.c.due_on, matching.c.total, matching.c.title, matching.c.color)
+        rows = db.execute(select(matching.c.due_on, matching.c.total, matching.c.id, matching.c.title, matching.c.color)
                           .where(matching.c.position == 1).order_by(matching.c.due_on))
-        return {'days': [{'date': day.isoformat(), 'count': count, 'title': title, 'color': color}
-                         for day, count, title, color in rows]}
+        return {'days': [{'date': day.isoformat(), 'count': count, 'id': item_id, 'title': title, 'color': color}
+                         for day, count, item_id, title, color in rows]}
     query = service.account_rows(user.id, Deadline, ScheduleSubject)
     query = service.filter_rows(query, subject_id, type, status, priority, due_from, due_to)
     if sort == 'completed_desc':
@@ -163,6 +163,18 @@ def list_deadlines(
     rows = db.execute(query.order_by(Deadline.due_at, Deadline.id).offset(offset).limit(limit + 1)).all()
     return {'items': [service.view(item, subject) for item, subject in rows[:limit]],
             'has_more': len(rows) > limit}
+
+
+@router.get('/summary')
+def deadline_summary(user: User = Depends(require_user), db: Session = Depends(get_db)):
+    now = utcnow()
+    overdue, due_soon, in_progress = db.execute(
+        select(func.count().filter(Deadline.due_at < now),
+               func.count().filter(Deadline.due_at.between(now, now + timedelta(hours=72))),
+               func.count().filter(Deadline.status == 'in_progress'))
+        .where(Deadline.user_id == user.id, Deadline.status.in_(('pending', 'in_progress')))
+    ).one()
+    return {'overdue': overdue, 'due_soon': due_soon, 'in_progress': in_progress}
 
 
 @router.post('', status_code=201)

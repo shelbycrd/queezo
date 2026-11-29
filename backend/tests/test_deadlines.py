@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.database import init_database, make_engine
+from app.database import SCHEMA_VERSION, init_database, make_engine
 from app.models import DeadlineReminderDelivery, ScheduleSubject, User
 from app.services import deadlines
 from test_schedule import other_account
@@ -97,10 +97,23 @@ def test_shared_list_and_calendar_filters_pagination_and_range(client):
     assert page == {'items': [first], 'has_more': True}
     assert client.get(API, params={**filters, 'limit': 1, 'offset': 1}).json() == {'items': [second], 'has_more': False}
     calendar = client.get(API, params={**filters, 'calendar': True})
-    assert calendar.json() == {'days': [{'date': '2026-11-28', 'count': 2, 'title': 'First', 'color': None}]}
+    assert calendar.json() == {'days': [{'date': '2026-11-28', 'count': 2, 'id': first['id'], 'title': 'First', 'color': None}]}
     assert client.get(API, params={**filters, 'status': 'completed'}).json()['items'][0]['title'] == 'Completed'
     assert client.get(API, params={'calendar': True}).status_code == 422
     assert client.get(API, params={'due_from': '2026-11-30', 'due_to': '2026-11-01'}).status_code == 422
+
+
+def test_summary_counts_only_owned_unfinished_deadlines(client, monkeypatch):
+    now = datetime(2026, 11, 28, 12)
+    monkeypatch.setattr('app.routers.deadlines.utcnow', lambda: now)
+    create(client, due_time='12:00', status='in_progress')
+    create(client, due_date='2026-12-01', due_time='20:00')
+    create(client, due_date='2026-12-01', due_time='20:01')
+    create(client, due_time='10:00', status='completed')
+    other, _ = other_account(client)
+    create(other, due_time='08:00')
+    assert client.get(API + '/summary').json() == {'overdue': 1, 'due_soon': 1, 'in_progress': 1}
+    assert other.get(API + '/summary').json() == {'overdue': 1, 'due_soon': 0, 'in_progress': 0}
 
 
 @pytest.mark.parametrize('invalid', [
@@ -182,7 +195,7 @@ def test_v8_migration_adds_deadline_tables_and_preserves_schedule(tmp_path):
         with engine.connect() as connection:
             tables = connection.exec_driver_sql("SELECT name FROM sqlite_schema WHERE type='table'").scalars().all()
             assert {'deadlines', 'deadline_preferences', 'deadline_reminder_deliveries'} <= set(tables)
-            assert connection.exec_driver_sql('PRAGMA user_version').scalar_one() == 9
+            assert connection.exec_driver_sql('PRAGMA user_version').scalar_one() == SCHEMA_VERSION
             assert connection.exec_driver_sql('SELECT name FROM schedule_subjects').scalar_one() == 'Existing Class'
             assert connection.exec_driver_sql('PRAGMA foreign_key_check').all() == []
         assert len(list((tmp_path / '.migration-backups' / path.name).glob('pre-migration-*'))) == 1

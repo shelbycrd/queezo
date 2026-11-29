@@ -1,12 +1,14 @@
 <script setup>
+import HomeDeadlinePlaceholder from './HomeDeadlinePlaceholder.vue';
 import SkeletonTile from './SkeletonTile.vue';
+import {localDateKey, monthDays} from '../services/deadlines.js';
 
 // Outline-only placeholders shown while content loads. Each page variant is built from that page's own
 // layout classes (page-heading, deck-grid, panel, profile-card, timetable, study-sheet, …) so the
 // placeholder takes the same space as the finished content on desktop, tablet and phone.
 const props = defineProps({
   // page | grid | track | list | friends | results | schedule-rows | card | lines
-  // | decks | deck | shared-deck | home | profile | summary | study-card | schedule
+  // | decks | deck | shared-deck | home | profile | summary | study-card | schedule | continue
   variant: {type: String, default: 'page'},
   label: {type: String, default: 'Loading…'},
   count: {type: Number, default: 0},
@@ -16,6 +18,7 @@ const total = () => props.count || defaults[props.variant] || 3;
 const widths = [86, 64, 78, 52, 70, 58];
 const width = n => widths[(n - 1) % widths.length] + '%';
 const range = n => Array.from({length: n}, (_, index) => index + 1);
+const currentMonthWeeks = () => monthDays(localDateKey(new Date()).slice(0, 7)).weeks.length;
 </script>
 
 <template>
@@ -24,21 +27,18 @@ const range = n => Array.from({length: n}, (_, index) => index + 1);
     <div aria-hidden="true" class="sk-root">
       <ul v-if="variant === 'deadline-rows'" class="deadline-rows">
         <li v-for="n in range(total())" :key="n" class="deadline-row">
+          <span class="sk deadline-complete"></span>
           <div class="deadline-row-main sk-stack"><span class="sk sk-line sk-strong" :style="{width:width(n)}"></span>
-            <span class="sk sk-line sk-small" style="width:130px"></span><span class="sk sk-line sk-small" style="width:190px"></span></div>
-          <div class="deadline-row-actions"><span class="sk sk-btn"></span><span class="sk sk-btn"></span><span class="sk sk-btn"></span></div>
+            <span class="sk sk-line sk-small"></span><span class="sk sk-line sk-small"></span></div>
+          <div class="deadline-row-actions"><span class="sk sk-btn"></span><span class="sk sk-btn"></span></div>
         </li>
       </ul>
       <div v-else-if="variant === 'deadline-calendar'">
         <div class="deadline-calendar"><span v-for="n in 7" :key="n" class="sk sk-line" style="height:13px;width:70%"></span></div>
         <div class="deadline-calendar"><span v-for="n in range(total())" :key="n" class="sk deadline-date"></span></div>
       </div>
-      <ul v-else-if="variant === 'home-deadline-rows'" class="home-deadline-list">
-        <li v-for="n in range(total())" :key="n" class="home-deadline-item">
-          <div class="sk-stack"><span class="sk sk-line sk-strong" :style="{width:width(n)}"></span><span class="sk sk-line sk-small" style="width:86px"></span></div>
-          <span class="sk sk-line sk-time"></span>
-        </li>
-      </ul>
+      <HomeDeadlinePlaceholder v-else-if="variant === 'home-deadlines'" :weeks="count"/>
+      <HomeDeadlinePlaceholder v-else-if="variant === 'home-deadline-rows'" rows-only/>
       <!-- Your Decks -->
       <template v-else-if="variant === 'decks'">
         <div class="page-heading"><div><span class="sk sk-h1" style="width:min(210px,56%)"></span></div><span class="sk sk-line sk-xs"></span></div>
@@ -89,14 +89,11 @@ const range = n => Array.from({length: n}, (_, index) => index + 1);
             <div class="sk-rows sk-schedule-rows"><div v-for="n in 3" :key="n" class="sk-schedule-row"><span class="sk sk-line sk-time"></span><div class="sk-stack"><span class="sk sk-line sk-strong" :style="{width: width(n)}"></span><span class="sk sk-line sk-small" style="width:36%"></span></div></div></div>
           </section>
           <section class="panel home-deadlines">
-            <div class="section-heading deadline-section-heading"><span class="sk sk-line sk-h2" style="width:150px"></span><span class="sk sk-line" style="width:56px"></span></div>
-            <ul class="home-deadline-list">
-              <li v-for="n in 4" :key="n" class="home-deadline-item">
-                <div class="sk-stack"><span class="sk sk-line sk-strong" style="width:120px"></span><span class="sk sk-line sk-small" style="width:75px"></span></div>
-                <span class="sk sk-line sk-time"></span>
-              </li>
-            </ul>
+            <div class="section-heading home-deadline-heading"><span class="sk sk-line sk-h2" style="width:174px"></span><span class="sk sk-line" style="width:48px"></span></div>
+            <HomeDeadlinePlaceholder :weeks="currentMonthWeeks()"/>
           </section>
+          <section class="panel home-continue"><div class="section-heading"><span class="sk sk-line sk-h2" style="width:160px"></span></div>
+            <ul class="continue-list sk-continue"><li v-for="n in 2" :key="n" class="continue-row"><div class="continue-text"><span class="sk sk-line sk-strong" :style="{width: width(n)}"></span><span class="sk sk-line sk-small" style="width:46%"></span></div><span class="sk sk-btn sk-btn-small"></span></li></ul></section>
           <section class="recent-section explore-section">
             <div class="section-heading explore-heading"><span class="sk sk-line sk-h2" style="width:190px"></span><span class="sk sk-input sk-explore"></span><div class="carousel-controls"><span class="sk sk-btn sk-btn-icon"></span><span class="sk sk-btn sk-btn-icon"></span></div></div>
             <div class="recent-track sk-track"><SkeletonTile v-for="n in 4" :key="n" :buttons="2"/></div>
@@ -154,6 +151,8 @@ const range = n => Array.from({length: n}, (_, index) => index + 1);
       </template>
 
       <!-- Deck tiles: Public Decks on a profile -->
+      <ul v-else-if="variant === 'continue'" class="continue-list sk-continue"><li v-for="n in total()" :key="n" class="continue-row"><div class="continue-text"><span class="sk sk-line sk-strong" :style="{width: width(n)}"></span><span class="sk sk-line sk-small" style="width:46%"></span></div><span class="sk sk-btn sk-btn-small"></span></li></ul>
+
       <div v-else-if="variant === 'grid'" class="deck-grid"><SkeletonTile v-for="n in total()" :key="n"/></div>
       <!-- Deck tiles: the horizontal Explore row on Home -->
       <div v-else-if="variant === 'track'" class="recent-track sk-track"><SkeletonTile v-for="n in total()" :key="n"/></div>

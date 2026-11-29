@@ -7,6 +7,7 @@ import {account} from '../services/session.js';
 import {avatarUrl} from '../services/profiles.js';
 import {browserStorage, clearRecents, readRecents, recordVisit, visitRefForRoute} from '../services/recent-visits.js';
 import {MAX_QUERY, normalizeQuery, recentRequestPath, searchLocation} from '../services/global-search.js';
+import {searchFocusRequest} from '../services/shortcuts.js';
 import LoadingSkeleton from './LoadingSkeleton.vue';
 
 const route = useRoute(), router = useRouter(), {signal} = useLifetime();
@@ -51,6 +52,7 @@ async function expand() {
   await nextTick();
   input.value?.focus();
 }
+watch(searchFocusRequest, () => { void expand(); });
 function submit() {
   const term = normalizeQuery(query.value);
   if (active.value >= 0 && showRecents.value && recents.value[active.value]) return go(recents.value[active.value]);

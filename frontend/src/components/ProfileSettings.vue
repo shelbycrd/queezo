@@ -8,6 +8,7 @@ import {account} from '../services/session.js';
 import {showNotice} from '../services/notice.js';
 import {passwordChangeProblem} from '../services/password-change.js';
 import PasswordField from './PasswordField.vue';
+import ExportData from './ExportData.vue';
 
 const props = defineProps({profile:{type:Object,required:true}});
 const emit = defineEmits(['close','saved']);
@@ -100,6 +101,8 @@ async function changePassword() {
           <div class="actions"><button type="submit" class="small" :disabled="passwordPending">{{ passwordPending ? 'Changing…' : 'Change Password' }}</button></div>
         </form>
       </section>
+
+      <ExportData/>
     </dialog>
   </Teleport>
 </template>

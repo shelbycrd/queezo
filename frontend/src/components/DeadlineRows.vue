@@ -15,8 +15,11 @@ function updateStatus(event, item) {
   <ul class="deadline-rows">
     <li v-for="item in items" :key="item.id" class="deadline-row"
       :class="[item.subject && 'tone-' + item.subject.color, 'deadline-' + (urgency(item, current) ?? 'complete')]">
+      <button v-if="item.status !== 'completed'" type="button" class="secondary flat-button deadline-complete"
+        :aria-label="'Complete ' + item.title" :disabled="busy" @click="emit('status', item, 'completed')">✓</button>
       <div class="deadline-row-main">
-        <h3>{{ item.title }}</h3>
+        <h3><button type="button" class="deadline-title-button" :disabled="busy"
+          @click="emit('edit', item)">{{ item.title }}</button></h3>
         <p class="deadline-meta"><span v-if="item.subject">{{ item.subject.name }}</span><span>{{ TYPES[item.type] }}</span>
           <span>{{ PRIORITIES[item.priority] }} priority</span></p>
         <p class="deadline-due"><time :datetime="item.due_at">{{ dateLabel(item.due_date) }} · {{ formatTime(fromApiTime(item.due_time), format) }}</time>
@@ -24,7 +27,6 @@ function updateStatus(event, item) {
           <strong v-if="urgency(item, current)" class="deadline-urgency">{{ URGENCY_LABELS[urgency(item, current)] }}</strong></p>
         <p v-if="item.completed_at" class="deadline-meta">Completed <time :datetime="item.completed_at">{{ dateTimeLabel(item.completed_at) }}</time>
           <span>{{ item.completed_late ? 'Late' : 'On time' }}</span></p>
-        <details v-if="item.description" class="deadline-description"><summary>Description</summary><p>{{ item.description }}</p></details>
       </div>
       <div class="deadline-row-actions">
         <button v-if="item.status === 'completed'" type="button" class="secondary small flat-button"
@@ -33,8 +35,6 @@ function updateStatus(event, item) {
           @change="updateStatus($event, item)">
           <option v-for="(label,key) in STATUSES" :key="key" :value="key">{{ label }}</option>
         </select>
-        <button type="button" class="secondary small flat-button" :aria-label="'Edit ' + item.title" :disabled="busy"
-          @click="emit('edit', item)">Edit</button>
         <button type="button" class="danger small flat-button" :aria-label="'Delete ' + item.title" :disabled="busy"
           @click="emit('remove', item)">Delete</button>
       </div>

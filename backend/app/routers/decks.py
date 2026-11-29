@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_user
 from app.database import get_db, get_write_db
-from app.models import Deck, Flashcard, StudySession, StudySessionCard, User, utcnow
+from app.models import Deck, Flashcard, FlashcardDistractorCache, StudySession, StudySessionCard, User, utcnow
 from app.auth.service import reserve_account_action
-from app.schemas import CardImport, CardInput, CardPatch, DeckInput, DeckPatch
+from app.schemas import BulkCards, BulkMove, CardImport, CardInput, CardPatch, DeckInput, DeckPatch
 from app.services import achievements
 from app.services.content_policy import no_urls
 from app.services.ownership import owned_flashcards
@@ -193,6 +193,57 @@ def delete_card(card_id: int, user: User = Depends(require_user), db: Session = 
     db.delete(card)
     db.flush()
     return Response(status_code=204)
+
+
+def bulk_cards(db, user, card_ids):
+    """Every selected card, or a 404 without revealing which ID failed (missing and foreign look the same)."""
+    cards = list(db.scalars(owned_query(Flashcard, user).where(Flashcard.id.in_(card_ids))))
+    if len(cards) != len(card_ids):
+        raise HTTPException(404, "Some selected cards were not found.")
+    return cards
+
+
+def touch_decks(db, user, deck_ids):
+    for deck in db.scalars(select(Deck).where(Deck.owner_id == user.id, Deck.id.in_(set(deck_ids)))):
+        deck.updated_at = utcnow()
+
+
+@router.post("/cards/bulk/delete")
+def bulk_delete_cards(data: BulkCards, user: User = Depends(require_user),
+                      db: Session = Depends(get_write_db, scope="function")):
+    """Delete the selected cards in one transaction; any foreign or missing ID rejects the whole request."""
+    cards = bulk_cards(db, user, data.card_ids)
+    touch_decks(db, user, [card.deck_id for card in cards])
+    for card in cards:
+        db.delete(card)
+    db.flush()
+    return {"deleted": len(cards), "card_ids": sorted(data.card_ids)}
+
+
+@router.post("/cards/bulk/move")
+def bulk_move_cards(data: BulkMove, user: User = Depends(require_user),
+                    db: Session = Depends(get_write_db, scope="function")):
+    """Move cards into another deck the user owns. The 150-card and photo limits are checked before any change,
+    so the move is all or nothing. The distractor triggers drop cached options for moved cards."""
+    target = db.scalar(owned_query(Deck, user).where(Deck.id == data.target_deck_id))
+    if target is None:
+        raise HTTPException(404, "Deck not found.")
+    cards = [card for card in bulk_cards(db, user, data.card_ids)]
+    moving = [card for card in cards if card.deck_id != target.id]
+    if moving:
+        count = db.scalar(select(func.count()).select_from(Flashcard).where(Flashcard.deck_id == target.id))
+        room = MAX_CARDS - count
+        if len(moving) > room:
+            raise HTTPException(409, f"The target deck has room for {max(room, 0)} more flashcard{'s' if room != 1 else ''}, "
+                                     f"but {len(moving)} were selected.")
+        require_card_media(db, user.id, target.id, sum(media_bytes(card.front_image, card.back_image) for card in moving))
+        touch_decks(db, user, [card.deck_id for card in moving] + [target.id])
+        for card in moving:
+            card.deck_id = target.id
+            card.updated_at = utcnow()
+        db.flush()  # Triggers clear caches that used a moved card as a source; its own options came from the old deck.
+        db.execute(delete(FlashcardDistractorCache).where(FlashcardDistractorCache.flashcard_id.in_([card.id for card in moving])))
+    return {"moved": len(moving), "unchanged": len(cards) - len(moving), "target_deck_id": target.id}
 
 
 @router.get("/decks/{deck_id}/sessions")

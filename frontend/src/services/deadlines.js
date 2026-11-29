@@ -16,7 +16,7 @@ const monthFormatter = new Intl.DateTimeFormat(undefined, {month:'long', year:'n
 const dateAtUtc = key => new Date(key + 'T00:00:00Z');
 export const dateLabel = key => dateFormatter.format(dateAtUtc(key));
 export const monthLabel = key => monthFormatter.format(dateAtUtc(key + '-01'));
-export const dateTimeLabel = value => new Date(value).toLocaleDateString(undefined, {dateStyle:'medium'});
+export const dateTimeLabel = value => new Date(value).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'});
 
 export function urgency(item, now = new Date()) {
   if (item.status === 'completed') return null;
@@ -24,6 +24,23 @@ export function urgency(item, now = new Date()) {
   if (due < now) return 'overdue';
   if (localDateKey(due) === localDateKey(now)) return 'today';
   return due - now <= 72 * HOUR ? 'soon' : 'upcoming';
+}
+
+// Compare calendar days separately from exact instants, including days around DST changes.
+export function groupDeadlines(items, now = new Date()) {
+  const dayLength = 24 * HOUR;
+  const today = dateAtUtc(localDateKey(now));
+  const daysLeft = (7 - today.getUTCDay()) % 7;
+  const groups = ['Overdue', 'Today', 'Tomorrow', 'This Week', 'Later'].map(label => ({label, items:[]}));
+
+  for (const item of [...items].sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at) || a.id - b.id)) {
+    if (item.status === 'completed') continue;
+    const due = new Date(item.due_at);
+    const days = (dateAtUtc(localDateKey(due)) - today) / dayLength;
+    const index = due < now ? 0 : days === 0 ? 1 : days === 1 ? 2 : days <= daysLeft ? 3 : 4;
+    groups[index].items.push(item);
+  }
+  return groups.filter(group => group.items.length);
 }
 
 export function monthDays(month) {

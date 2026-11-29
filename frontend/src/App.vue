@@ -1,6 +1,8 @@
 <script setup>
 import {computed, inject, nextTick, onScopeDispose, ref, watch} from 'vue';
-import {RouterView, useRoute} from 'vue-router';
+import {RouterView, useRoute, useRouter} from 'vue-router';
+import {createTarget, globalShortcut, runCreate, searchFocusRequest, shortcutsOpen} from './services/shortcuts.js';
+import ShortcutsDialog from './components/ShortcutsDialog.vue';
 import {backIcon} from './services/format.js';
 import {account} from './services/session.js';
 import {avatarUrl} from './services/profiles.js';
@@ -19,7 +21,7 @@ import RoomInvitations from './components/RoomInvitations.vue';
 import NoticePopup from './components/NoticePopup.vue';
 import StudyOptions from './components/StudyOptions.vue';
 
-const route = useRoute(), auth = inject('auth');
+const route = useRoute(), router = useRouter(), auth = inject('auth');
 const accountMenu = ref(), main = ref(), notifications = ref();
 const inviteCount = ref(0), joinedRoomCount = ref(0);
 const deadlineCount = ref(0);
@@ -66,6 +68,19 @@ function closeFromAction(event) {
 useEvent(document, 'click', event => {
   if (accountMenu.value && !accountMenu.value.contains(event.target)) accountMenu.value.open = false;
   if (notifications.value?.open && !notifications.value.contains(event.target) && !event.target.closest('#open-notifications')) notifications.value.close();
+});
+// Page-level shortcuts (? / N); see services/shortcuts.js for the typing, dialog and study guards.
+useEvent(document, 'keydown', event => {
+  const command = globalShortcut(event, {dialogOpen: Boolean(document.querySelector('dialog[open]')), studying: Boolean(route.meta.studyFocus)});
+  if (!command || !account.value) return;
+  if (command === 'help') shortcutsOpen.value = true;
+  else if (command === 'search') searchFocusRequest.value++;
+  else {
+    const target = createTarget(main.value);
+    if (target) runCreate(target);
+    else { void router.push('/flashcards'); }
+  }
+  event.preventDefault();
 });
 useEvent(document, 'keydown', event => {
   if (event.key !== 'Escape') return;
@@ -123,4 +138,5 @@ async function logout() {
   </Teleport>
   <StudyOptions v-if="studyRequest" :request="studyRequest"/>
   <NoticePopup/>
+  <ShortcutsDialog v-if="account"/>
 </template>

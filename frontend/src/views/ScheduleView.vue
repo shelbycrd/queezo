@@ -54,7 +54,7 @@ const entryLabel = entry => `Edit ${entry.subject.name}, ${WEEKDAYS[entry.meetin
 <template>
   <div class="schedule-page">
     <div class="page-heading">
-      <h1>Class Schedule</h1>
+      <div><h1>Class Schedule</h1></div>
       <div class="actions schedule-actions">
         <SegmentedSwitch :model-value="timeFormat" :options="FORMATS" label="Time format" :disabled="!schedule" @update:model-value="changeFormat"/>
       </div>
@@ -88,7 +88,7 @@ const entryLabel = entry => `Edit ${entry.subject.name}, ${WEEKDAYS[entry.meetin
                 </button>
               </li>
             </ul>
-            <button type="button" class="secondary flat-button tt-add" :aria-label="'Add class on ' + day.long"
+            <button type="button" class="secondary flat-button tt-add" :data-shortcut-new="day.key === today ? '' : undefined" :aria-label="'Add class on ' + day.long"
               @click="editor.open(null, day.key)"><span aria-hidden="true" v-html="icon('plus')"></span> Add Class</button>
           </section>
         </div>

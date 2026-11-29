@@ -62,6 +62,22 @@ class CardImport(InputModel):
     cards: list[ImportCard] = Field(min_length=1, max_length=150)
 
 
+class BulkCards(InputModel):
+    # One request edits at most one deck's worth of cards; duplicates are refused rather than silently merged.
+    card_ids: list[int] = Field(min_length=1, max_length=150)
+
+    @field_validator("card_ids")
+    @classmethod
+    def distinct(cls, value):
+        if len(set(value)) != len(value):
+            raise ValueError("Each card can be selected once.")
+        return value
+
+
+class BulkMove(BulkCards):
+    target_deck_id: int
+
+
 class CardPatch(InputModel):
     card_type: CardType | None = None
     front: str | None = Field(default=None, min_length=1, max_length=10000)

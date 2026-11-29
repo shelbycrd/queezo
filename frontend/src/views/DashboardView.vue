@@ -7,6 +7,7 @@ import {greeting} from '../services/home.js';
 import {useNow} from '../composables/clock.js';
 import {useLifetime, useResource} from '../composables/lifecycle.js';
 import DeckTile from '../components/DeckTile.vue';
+import HomeContinue from '../components/HomeContinue.vue';
 import HomeDeadlines from '../components/HomeDeadlines.vue';
 import HomeFriends from '../components/HomeFriends.vue';
 import HomeSchedule from '../components/HomeSchedule.vue';
@@ -81,6 +82,7 @@ function scroll(left) {
 
       <HomeSchedule/>
       <HomeDeadlines/>
+      <HomeContinue/>
 
       <section class="recent-section explore-section" aria-labelledby="explore-heading">
         <div class="section-heading explore-heading">

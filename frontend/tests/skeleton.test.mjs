@@ -6,17 +6,27 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const skeleton = read('src/components/LoadingSkeleton.vue');
 const css = read('css/skeleton.css');
 
-const pageVariants = ['decks', 'deck', 'shared-deck', 'home', 'profile', 'summary', 'study-card', 'schedule', 'results', 'schedule-rows', 'friends', 'track'];
+const pageVariants = ['decks', 'deck', 'shared-deck', 'home', 'profile', 'summary', 'study-card', 'schedule', 'results', 'schedule-rows', 'friends', 'track', 'continue'];
 
 test('every page-specific skeleton variant is rendered', () => {
   for (const name of pageVariants) assert.ok(skeleton.includes("'" + name + "'") || skeleton.includes('"' + name + '"') || skeleton.includes(name), name);
-  for (const name of ['decks', 'deck', 'shared-deck', 'home', 'profile', 'summary', 'study-card', 'schedule', 'results', 'schedule-rows'])
+  for (const name of ['decks', 'deck', 'shared-deck', 'home', 'profile', 'summary', 'study-card', 'schedule', 'results', 'schedule-rows', 'continue'])
     assert.match(skeleton, new RegExp(`variant === '${name}'`), name);
 });
 
 test('skeletons reuse the real layout classes so dimensions follow the page', () => {
   for (const cls of ['page-heading', 'deck-grid', 'portrait-deck', 'deck-cover', 'home-dashboard', 'profile-card', 'profile-layout', 'timetable', 'tt-day', 'study-sheet', 'recall-ratings', 'summary-grid', 'saved-card', 'search-result'])
     assert.ok(skeleton.includes(cls) || read('src/components/SkeletonTile.vue').includes(cls), cls);
+});
+
+test('Home deadline placeholders reuse the widget calendar, divider layout, and row sizing', () => {
+  const widget = read('src/components/HomeDeadlines.vue');
+  const placeholder = read('src/components/HomeDeadlinePlaceholder.vue');
+  for (const cls of ['home-deadline-layout', 'home-deadline-calendar', 'home-deadline-grid', 'home-deadline-results', 'home-deadline-entry']) {
+    assert.ok(widget.includes(cls) && placeholder.includes(cls), cls);
+  }
+  assert.match(widget, /variant="home-deadlines" :count="calendar\.weeks\.length"/);
+  assert.match(skeleton, /HomeDeadlinePlaceholder :weeks="currentMonthWeeks\(\)"/);
 });
 
 test('skeleton keeps one status wrapper and hides the decorative structure', () => {
@@ -44,6 +54,7 @@ test('consumers request the page-specific variants', () => {
     'src/views/SearchView.vue': 'variant="results"',
     'src/components/HomeSchedule.vue': 'variant="schedule-rows"',
     'src/components/FriendsDrawer.vue': 'variant="friends"',
+    'src/components/HomeContinue.vue': 'variant="continue"',
   };
   for (const [file, text] of Object.entries(uses)) assert.ok(read(file).includes(text), file);
 });

@@ -6,6 +6,7 @@ import {saveDeadline} from '../services/deadline-api.js';
 import {browserZone, localDateKey, parseOffsets, PRIORITIES, STATUSES, TYPES} from '../services/deadlines.js';
 import {convertDraft, draftFromMinutes, formatTime, fromApiTime, parseDraft, toApiTime} from '../services/schedule.js';
 import {showNotice} from '../services/notice.js';
+import {setTimeFormat} from '../services/schedule-store.js';
 import ScheduleTimePicker from './ScheduleTimePicker.vue';
 import SegmentedSwitch from './SegmentedSwitch.vue';
 
@@ -15,6 +16,7 @@ const {active} = useLifetime();
 const dialog = ref(), picker = ref(), item = ref(null);
 const form = reactive({});
 const pending = ref(false), error = ref(''), dirty = ref(false), confirmExit = ref(false);
+const FORMATS = [{value:'12h', label:'12H'}, {value:'24h', label:'24H'}];
 const PERIODS = [{value:'AM', label:'AM'}, {value:'PM', label:'PM'}];
 const defaultTime = 23 * 60 + 59;
 const defaultLabel = computed(() => formatTime(defaultTime, props.format));
@@ -41,6 +43,9 @@ defineExpose({open});
 watch(() => props.format, (to, from) => {
   if (form.time) form.time = convertDraft(form.time, from, to);
 });
+function changeFormat(format) {
+  setTimeFormat(format).catch(failure => { if (active()) error.value = failure.message; });
+}
 function openClock(event) {
   event.currentTarget.focus();
   void picker.value.open(parseDraft(form.time, props.format).minutes ?? defaultTime, 'Due time');
@@ -58,6 +63,7 @@ async function submit() {
   if (pending.value) return;
   error.value = '';
   const {time, offsets, ...fields} = form;
+  if (!fields.title.trim()) { error.value = 'Enter a title.'; return; }
   const parsed = time.text.trim() ? parseDraft(time, props.format) : null;
   const custom = fields.reminder_mode === 'custom' ? parseOffsets(offsets) : [];
   if (parsed?.error) { error.value = parsed.error; return; }
@@ -84,7 +90,7 @@ async function submit() {
 
 <template>
   <Teleport to="body">
-    <dialog ref="dialog" class="profile-dialog deadline-dialog" aria-labelledby="deadline-editor-title"
+    <dialog ref="dialog" class="profile-dialog deadline-dialog deadline-editor" aria-labelledby="deadline-editor-title"
       @cancel.prevent="tryClose">
       <div class="dialog-heading"><h2 id="deadline-editor-title">{{ heading }}</h2></div>
       <form v-if="form.time" aria-labelledby="deadline-editor-title" @submit.prevent="submit" @input="dirty = true">
@@ -95,6 +101,13 @@ async function submit() {
             <input id="deadline-title" v-model="form.title" required maxlength="120" autofocus>
           </div>
           <div class="deadline-field">
+            <label for="deadline-date">Due date (required)</label>
+            <input id="deadline-date" v-model="form.due_date" type="date" min="1900-01-01" max="9998-12-31" :disabled="lockedDue" required>
+          </div>
+          <div class="deadline-field deadline-format">
+            <SegmentedSwitch :model-value="format" :options="FORMATS" label="Time format" @update:model-value="changeFormat"/>
+          </div>
+          <div class="deadline-field">
             <label for="deadline-type">Type</label>
             <select id="deadline-type" v-model="form.type"><option v-for="(label, key) in TYPES" :key="key" :value="key">{{ label }}</option></select>
           </div>
@@ -103,10 +116,6 @@ async function submit() {
             <select id="deadline-subject" v-model="form.subject_id"><option :value="null">No linked subject</option>
               <option v-for="subject in subjects" :key="subject.id" :value="subject.id">{{ subject.name }}</option>
             </select>
-          </div>
-          <div class="deadline-field">
-            <label for="deadline-date">Due date (required)</label>
-            <input id="deadline-date" v-model="form.due_date" type="date" min="1900-01-01" max="9998-12-31" :disabled="lockedDue" required>
           </div>
           <div class="deadline-field">
             <label for="deadline-time">Due time (optional)</label>
@@ -137,7 +146,9 @@ async function submit() {
             <label for="deadline-description">Description (optional)</label>
             <textarea id="deadline-description" v-model="form.description" maxlength="2000" rows="3"></textarea>
           </div>
-          <div class="deadline-field deadline-wide">
+          <details class="deadline-wide deadline-reminder-options" :open="form.reminder_mode !== 'default'">
+            <summary>Reminder settings</summary>
+          <div class="deadline-field">
             <label for="deadline-reminders">Reminders</label>
             <select id="deadline-reminders" v-model="form.reminder_mode">
               <option value="default">Use my defaults</option><option value="custom">Custom offsets</option><option value="disabled">Disabled for this deadline</option>
@@ -145,9 +156,10 @@ async function submit() {
           </div>
           <div v-if="form.reminder_mode === 'custom'" class="deadline-field deadline-wide">
             <label for="deadline-offsets">Minutes before the deadline (required)</label>
-            <input id="deadline-offsets" v-model="form.offsets" maxlength="60" required aria-describedby="deadline-offset-help">
+            <input id="deadline-offsets" v-model="form.offsets" maxlength="60" aria-describedby="deadline-offset-help">
             <small id="deadline-offset-help">Separate up to five offsets with commas. Use 0 for the due time, or up to 10080 for 7 days before.</small>
           </div>
+          </details>
         </fieldset>
         <p v-if="error" class="inline-error" role="alert">{{ error }}</p>
         <p v-if="confirmExit" id="deadline-discard-help" role="status">You have unsaved changes. Save them or discard them to close.</p>

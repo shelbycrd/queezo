@@ -1,5 +1,8 @@
 <script setup>
 import {computed, nextTick, onScopeDispose, reactive, ref, shallowRef, watch} from 'vue';
+import {account} from '../services/session.js';
+import {browserStorage, clearDraft, differs, draftKey, isStale, readDraft, saveDraft} from '../services/drafts.js';
+import {allEligible, toggled} from '../services/bulk-cards.js';
 import {useRouter} from 'vue-router';
 import {api} from '../../js/api.js';
 import {safeImageUrl} from '../../js/card-content.js';
@@ -15,6 +18,7 @@ import EditorSide from '../components/EditorSide.vue';
 import PreviousSession from '../components/PreviousSession.vue';
 import VisibilityOptions from '../components/VisibilityOptions.vue';
 import CardImportDialog from '../components/CardImportDialog.vue';
+import BulkCardToolbar from '../components/BulkCardToolbar.vue';
 
 const {deckId,cardId,pageNumber,action} = defineProps({deckId:String,cardId:String,pageNumber:String,action:String});
 const router = useRouter(), path = '/decks/' + deckId;
@@ -40,8 +44,47 @@ const {error,active} = useResource(async signal => {
   }
   visibility.value = record.visibility || 'private';
   deck.value = record;
+  offerDraft();
   if (card || action === 'add') { await nextTick(); focusQuestion(); }
 });
+
+// Autosaved drafts: text only, in this browser, scoped to the account, deck and card being edited.
+const DRAFT_DELAY = 600;
+const draftOffer = ref(null);
+const storage = browserStorage();
+const key = () => draftKey(account.value?.id, deckId, cardId || null);
+const current = () => ({front: editing.value?.front ?? '', back: editing.value?.back ?? ''});
+const draftIsStale = computed(() => isStale(draftOffer.value, editing.value?.updated_at));
+let draftTimer = 0;
+function offerDraft() {
+  const saved = account.value ? readDraft(storage, key()) : null;
+  if (differs(saved, current())) draftOffer.value = saved; else { draftOffer.value = null; if (saved) clearDraft(storage, key()); }
+}
+function writeDraft() {
+  clearTimeout(draftTimer); draftTimer = 0;
+  if (!account.value || !deck.value || draftOffer.value || pending.value) return;
+  if (!differs({...draft}, current())) clearDraft(storage, key());
+  else saveDraft(storage, key(), {front: draft.front, back: draft.back, base: editing.value?.updated_at ?? null});
+}
+watch(() => [draft.front, draft.back], () => { clearTimeout(draftTimer); draftTimer = setTimeout(writeDraft, DRAFT_DELAY); });
+onScopeDispose(() => { if (draftTimer) writeDraft(); });
+function restoreDraft() {
+  Object.assign(draft, {front: draftOffer.value.front, back: draftOffer.value.back});
+  draftOffer.value = null;
+  void nextTick(focusQuestion);
+}
+function discardDraft() { clearDraft(storage, key()); draftOffer.value = null; }
+
+// Bulk selection: eligible cards are everything matching the current search.
+const selecting = ref(false), selected = ref([]);
+const bulkAllowed = computed(() => cards.value.length > 0 && !editing.value);
+function startSelecting() { selecting.value = true; selected.value = []; }
+function stopSelecting() { selecting.value = false; selected.value = []; }
+function bulkRemoved(ids) {
+  cards.value = cards.value.filter(card => !ids.includes(card.id));
+  selected.value = [];
+  if (!cards.value.length) stopSelecting();
+}
 
 const matches = computed(() => {
   const need = query.value.trim().toLocaleLowerCase();
@@ -126,6 +169,7 @@ async function submit(event) {
     if (shouldSave) {
       const body = {...draft,front_image:images.front,back_image:images.back};
       const card = await api(editing.value ? '/cards/' + editing.value.id : path + '/cards',{method:editing.value ? 'PATCH' : 'POST',body});
+      clearTimeout(draftTimer); draftTimer = 0; clearDraft(storage, key());
       if (!active()) return;
       cards.value = editing.value ? cards.value.map(item => item.id === card.id ? card : item) : [...cards.value,card];
       if (editing.value && !study) { await router.push('/deck/' + deckId + '/page/' + editPage.value); return; }
@@ -194,7 +238,10 @@ async function deleteCard(card) {
       <button id="save-visibility" type="button" class="secondary small flat-button" :disabled="savingVisibility" @click="saveVisibility">Save visibility</button>
       <CopyButton id="copy-share-link" :disabled="deck.visibility === 'private' || !share" :value="share">Copy share link</CopyButton><span id="visibility-message" role="status"></span>
     </section>
-    <form id="card-form" ref="form" class="card-composer panel" novalidate @keydown="shortcut" @submit.prevent="submit"><fieldset class="editor-fields" :disabled="pending || deckBusy">
+    <form id="card-form" ref="form" data-shortcut-new class="card-composer panel" novalidate @keydown="shortcut" @submit.prevent="submit">
+      <div v-if="draftOffer" class="draft-notice" role="group" aria-label="Unsaved draft"><p><strong>Unsaved draft found.</strong> Saved in this browser {{ new Date(draftOffer.savedAt).toLocaleString() }}.<template v-if="draftIsStale"> This card was changed after the draft began; restoring only fills the form, and saving will replace the newer version.</template></p>
+        <div class="actions"><button type="button" class="small" @click="restoreDraft">Restore</button><button type="button" class="secondary small flat-button" @click="discardDraft">Discard</button></div></div>
+      <fieldset class="editor-fields" :disabled="pending || deckBusy">
       <legend class="sr-only">{{ editing ? 'Edit flashcard' : 'Create a flashcard' }}</legend><div class="composer-heading"><h2 id="editor-card-number">Card no. {{ editing ? numberOf(editing) : Math.min(cards.length + 1,150) }}</h2><button type="button" id="open-card-import" class="secondary small flat-button card-import-trigger" aria-haspopup="dialog" :disabled="full || Boolean(editing)" :title="full ? 'This deck has 150 cards.' : undefined" @click="importer.open()">Import JSON</button></div>
       <div class="editor-sides"><EditorSide v-model="draft.front" side="front" label="Question" placeholder="What do you want to remember?" :photo="images.front" :disabled="full" @photo="choosePhoto('front',$event)" @remove="removePhoto('front')"/>
         <EditorSide v-model="draft.back" side="back" label="Answer" placeholder="Write the answer here…" :photo="images.back" :disabled="full" @photo="choosePhoto('back',$event)" @remove="removePhoto('back')"/></div>
@@ -203,13 +250,15 @@ async function deleteCard(card) {
         <div class="actions"><a v-if="editing" :href="'/deck/' + deckId" class="button secondary">Cancel edit</a><button ref="saveButton" type="submit" id="next-card" data-intent="save" :disabled="full || pending || deckBusy">{{ editing ? 'Save changes' : 'Next Card →' }}</button></div>
       </div>
     </fieldset></form>
-    <div class="section-heading"><h2>Cards <span class="muted">(<span data-card-count>{{ cards.length }}</span>)</span></h2><label class="sr-only" for="card-order">Card order</label><select id="card-order" class="card-order" v-model="order" @change="page = 1"><option value="desc">Most recent first</option><option value="asc">Least recent first</option></select></div>
+    <div class="section-heading"><h2>Cards <span class="muted">(<span data-card-count>{{ cards.length }}</span>)</span></h2><label class="sr-only" for="card-order">Card order</label><select id="card-order" class="card-order" v-model="order" @change="page = 1"><option value="desc">Most recent first</option><option value="asc">Least recent first</option></select>
+      <button v-if="!selecting" type="button" class="secondary small flat-button" :disabled="!bulkAllowed" :title="editing ? 'Finish editing to select cards.' : undefined" @click="startSelecting">Select</button></div>
+    <BulkCardToolbar v-if="selecting" :deck-id="deckId" :selected="selected" :eligible="Math.min(matches.length, 150)" @select-all="selected = allEligible(matches)" @clear="selected = []" @exit="stopSelecting" @removed="bulkRemoved"/>
     <label class="sr-only" for="saved-card-search">Find a saved card</label><input id="saved-card-search" v-model="query" type="search" placeholder="Find a saved question or answer…" autocomplete="off" @input="page = 1">
     <div id="saved-cards" ref="savedList" class="card-list">
-      <article v-for="card in saved" :key="card.id" class="saved-card" :class="{'is-editing':card.id === editing?.id}">
-        <div class="saved-card-heading"><span class="badge">Card {{ numberOf(card) }}</span><div class="actions">
+      <article v-for="card in saved" :key="card.id" class="saved-card" :class="{'is-editing':card.id === editing?.id, 'is-selected':selected.includes(card.id)}">
+        <div class="saved-card-heading"><label v-if="selecting" class="card-select"><input type="checkbox" :checked="selected.includes(card.id)" @change="selected = toggled(selected, card.id)"><span class="sr-only">Select card {{ numberOf(card) }}</span></label><span class="badge">Card {{ numberOf(card) }}</span><div class="actions">
           <a class="button secondary small card-icon-action flat-button" :aria-label="'Edit card ' + numberOf(card)" title="Edit card" :href="'/deck/' + deckId + '/edit/' + card.id"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1L20 8a3.5 3.5 0 0 0-5-5L4 14z"/></svg></a>
-          <button type="button" class="danger small card-icon-action flat-button" :data-delete="card.id" :aria-label="'Delete card ' + numberOf(card)" title="Delete card" :disabled="deleting" @click="deleteCard(card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+          <button v-if="!selecting" type="button" class="danger small card-icon-action flat-button" :data-delete="card.id" :aria-label="'Delete card ' + numberOf(card)" title="Delete card" :disabled="deleting" @click="deleteCard(card)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
         </div></div>
         <div class="saved-card-sides"><div class="saved-side"><span class="content-label">Question</span><CardContent :text="card.front" :image="card.front_image" alt="Question photo" preview/></div>
           <div class="saved-side answer"><span class="content-label">Answer</span><CardContent :text="card.back" :image="card.back_image" alt="Answer photo" preview/></div></div>

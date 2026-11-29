@@ -148,3 +148,8 @@
 .profile-password-form .password-control { display: flex; gap: 8px; align-items: center; }
 .profile-password-form .password-control input { flex: 1; min-width: 0; }
 .profile-password-form .actions { margin-top: 12px; }
+.export-list { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; }
+.export-list li { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.export-list li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.export-list li:not(.export-extra) > small { min-width: 2ch; text-align: right; }
+.export-extra { color: var(--muted, inherit); }

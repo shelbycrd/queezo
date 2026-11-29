@@ -3,9 +3,9 @@ import {computed, nextTick, reactive, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import {showNotice} from '../services/notice.js';
 import {account} from '../services/session.js';
-import {deadlineChanges, deleteDeadline, getDeadline, listDeadlines, loadDeadlinePreferences, saveDeadline} from '../services/deadline-api.js';
+import {deadlineChanges, deleteDeadline, getDeadline, listDeadlines, loadDeadlinePreferences, loadDeadlineSummary, saveDeadline} from '../services/deadline-api.js';
 import {
-  PRIORITIES, STATUSES, TYPES, dateLabel, localDateKey, monthDays, monthLabel, rememberView, savedView, shiftMonth,
+  PRIORITIES, STATUSES, TYPES, dateLabel, groupDeadlines, localDateKey, monthDays, monthLabel, rememberView, savedView, shiftMonth,
 } from '../services/deadlines.js';
 import {loadSchedule, schedule, timeFormat} from '../services/schedule-store.js';
 import {useEvent, useLifetime} from '../composables/lifecycle.js';
@@ -17,6 +17,8 @@ import LoadingSkeleton from '../components/LoadingSkeleton.vue';
 import SegmentedSwitch from '../components/SegmentedSwitch.vue';
 
 const MODES = [{value:'list', label:'List'}, {value:'calendar', label:'Calendar'}];
+const SECTIONS = [{value:'active', label:'Active'}, {value:'history', label:'Completed History'}];
+const TOTALS = [{key:'overdue',label:'Overdue'}, {key:'due_soon',label:'Due Soon'}, {key:'in_progress',label:'In Progress'}];
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const PAGE_SIZE = 25;
 const {active, signal} = useLifetime();
@@ -37,6 +39,21 @@ const listError = ref(''), monthError = ref(''), auxiliaryError = ref('');
 const editor = ref(), preferences = ref(), removeDialog = ref(), removeItem = ref(null), heading = ref();
 const updating = ref(false), deleteError = ref(''), defaultZone = ref(null);
 const subjects = computed(() => schedule.value?.subjects ?? []);
+const totals = ref(null), totalsError = ref(false);
+const groups = computed(() => groupDeadlines(results.value?.items ?? [], now.value));
+
+watch([now, deadlineChanges, retry], async (_, __, onCleanup) => {
+  const call = new AbortController();
+  onCleanup(() => call.abort());
+  totalsError.value = false;
+  try {
+    const value = await loadDeadlineSummary(call.signal);
+    if (!call.signal.aborted) totals.value = value;
+  } catch {
+    if (!call.signal.aborted) totalsError.value = true;
+  }
+}, {immediate:true});
+
 const dayLookup = computed(() => new Map((summary.value?.days ?? []).map(day => [day.date, day])));
 
 async function loadSettings() {
@@ -106,14 +123,20 @@ function changeMode(value) {
   rememberView(window, account.value?.id, value);
 }
 function switchHistory(value) {
-  history.value = value;
-  void nextTick(() => heading.value?.focus());
+  history.value = value === 'history';
 }
 function moveMonth(direction) {
   const next = shiftMonth(month.value, direction);
   if (next === month.value) return;
   month.value = next;
   selectedDay.value = today.value.startsWith(next) ? today.value : next + '-01';
+}
+function selectToday() {
+  month.value = today.value.slice(0, 7);
+  selectedDay.value = today.value;
+}
+function openPreview(id) {
+  void router.replace({query:{...route.query, deadline:String(id)}});
 }
 function confirmRemove(item) {
   removeItem.value = item;
@@ -157,24 +180,31 @@ async function setStatus(item, status) {
 <template>
   <div class="deadline-page">
     <div class="page-heading">
-      <h1>Deadline Tracker</h1>
+      <div><h1>Deadline Tracker</h1><p class="deadline-intro">Plan assignments, exams, and other coursework.</p></div>
       <div class="actions deadline-toolbar">
         <button type="button" class="secondary flat-button" @click="preferences.open()">Reminder Preferences</button>
-        <button type="button" @click="editor.open(null, calendar ? selectedDay : null)">Add Deadline</button>
+        <button type="button" data-shortcut-new @click="editor.open(null, calendar ? selectedDay : null)">Add Deadline</button>
       </div>
     </div>
     <p v-if="auxiliaryError" class="deadline-message" role="status">{{ auxiliaryError }}
       <button type="button" class="secondary small flat-button" @click="loadSettings">Retry</button>
     </p>
+    <dl class="deadline-totals" aria-label="Active deadline totals">
+      <div v-for="total in TOTALS" :key="total.key" :class="'total-' + total.key">
+        <dt>{{ total.label }}</dt>
+        <dd v-if="totals">{{ totals[total.key] }}</dd>
+        <dd v-else-if="totalsError" aria-label="Unavailable">—</dd>
+        <dd v-else class="sk deadline-total-placeholder" aria-label="Loading"></dd>
+      </div>
+    </dl>
+    <p v-if="totalsError" class="deadline-message" role="status">Couldn’t refresh totals.
+      <button type="button" class="secondary small flat-button" @click="retry++">Retry</button>
+    </p>
     <section class="panel deadline-panel" aria-labelledby="deadlines-section">
       <div class="section-heading deadline-section-heading">
-        <h2 id="deadlines-section" ref="heading" tabindex="-1">{{ history ? 'Completed History' : 'Your Deadlines' }}</h2>
-        <div class="actions">
-          <SegmentedSwitch v-if="!history" :model-value="mode" :options="MODES" label="Deadline view" @update:model-value="changeMode"/>
-          <button type="button" class="secondary flat-button" @click="switchHistory(!history)">
-            {{ history ? 'Back to Active Deadlines' : 'Completed History' }}
-          </button>
-        </div>
+        <h2 id="deadlines-section" ref="heading" tabindex="-1" class="sr-only">{{ history ? 'Completed History' : 'Active Deadlines' }}</h2>
+        <SegmentedSwitch :model-value="history ? 'history' : 'active'" :options="SECTIONS" label="Deadline section" @update:model-value="switchHistory"/>
+        <SegmentedSwitch v-if="!history" :model-value="mode" :options="MODES" label="Deadline view" @update:model-value="changeMode"/>
       </div>
       <fieldset class="deadline-filters">
         <legend class="sr-only">Filter deadlines</legend>
@@ -195,8 +225,8 @@ async function setStatus(item, status) {
         </div>
         <div v-if="!history" class="deadline-field"><label for="deadline-filter-status">Status</label>
           <select id="deadline-filter-status" v-model="filters.status"><option value="active">Unfinished</option>
-            <option value="all">All statuses</option>
-            <option v-for="(label,key) in STATUSES" :key="key" :value="key">{{ label }}</option>
+            <option value="pending">{{ STATUSES.pending }}</option>
+            <option value="in_progress">{{ STATUSES.in_progress }}</option>
           </select>
         </div>
         <div v-else class="deadline-field"><label for="deadline-history-sort">Sort by</label>
@@ -208,13 +238,15 @@ async function setStatus(item, status) {
         </div>
       </fieldset>
 
-      <template v-if="calendar">
+      <div :class="{ 'deadline-calendar-layout': calendar }">
+      <section v-if="calendar" class="deadline-month-pane" aria-labelledby="deadline-month">
         <div class="deadline-month-heading">
           <button type="button" class="secondary small flat-button" aria-label="Previous month" :disabled="month === '1900-01'"
             @click="moveMonth(-1)">‹</button>
           <h3 id="deadline-month" aria-live="polite">{{ monthLabel(month) }}</h3>
           <button type="button" class="secondary small flat-button" aria-label="Next month" :disabled="month === '9998-12'"
             @click="moveMonth(1)">›</button>
+          <button type="button" class="secondary small flat-button" @click="selectToday">Today</button>
         </div>
         <p v-if="monthError" class="inline-error" role="alert">{{ monthError }} <button type="button" class="secondary small flat-button" @click="retry++">Retry</button></p>
         <LoadingSkeleton v-else-if="!summary" variant="deadline-calendar" :count="calendarData.weeks.length * 7" label="Loading calendar."/>
@@ -227,23 +259,34 @@ async function setStatus(item, status) {
                   :aria-label="dateLabel(day) + ', ' + (dayLookup.get(day)?.count ?? 0) + ' deadlines'"
                   :aria-pressed="selectedDay === day" :aria-current="today === day ? 'date' : undefined" @click="selectedDay = day">
                   <span>{{ Number(day.slice(-2)) }}</span>
-                  <span v-if="dayLookup.has(day)" class="deadline-date-summary">
-                    <span class="deadline-date-count">{{ dayLookup.get(day).count }}</span>
-                    <span class="deadline-date-title">{{ dayLookup.get(day).title }}</span>
-                  </span>
+                  <span v-if="dayLookup.has(day)" class="deadline-date-dot" aria-hidden="true"></span>
                 </button>
+                <div v-if="dayLookup.has(day)" class="deadline-date-preview">
+                  <button type="button" class="deadline-date-title" :class="dayLookup.get(day).color && 'tone-' + dayLookup.get(day).color"
+                    :title="dayLookup.get(day).title" @click="openPreview(dayLookup.get(day).id)">{{ dayLookup.get(day).title }}</button>
+                  <button v-if="dayLookup.get(day).count > 1" type="button" class="deadline-date-more"
+                    :aria-label="'View all deadlines for ' + dateLabel(day)" @click="selectedDay = day">+{{ dayLookup.get(day).count - 1 }} more</button>
+                </div>
               </td>
             </tr>
           </tbody>
         </table>
-        <h3 class="deadline-selected-day">Deadlines for {{ dateLabel(selectedDay) }}</h3>
-      </template>
+      </section>
+      <div :class="{ 'deadline-day-pane': calendar }">
+      <h3 v-if="calendar" class="deadline-selected-day" aria-live="polite">Deadlines for {{ dateLabel(selectedDay) }}</h3>
 
       <p v-if="listError" class="inline-error" role="alert">{{ listError }} <button type="button" class="secondary small flat-button" @click="retry++">Retry</button></p>
       <LoadingSkeleton v-else-if="!results" variant="deadline-rows" label="Loading deadlines."/>
       <template v-else>
-        <DeadlineRows v-if="results.items.length" :items="results.items" :current="now" :format="timeFormat" :busy="updating"
-          @edit="editor.open($event)" @remove="confirmRemove" @status="setStatus"/>
+        <template v-if="results.items.length">
+          <DeadlineRows v-if="history || calendar" :items="results.items" :current="now" :format="timeFormat" :busy="updating"
+            @edit="editor.open($event)" @remove="confirmRemove" @status="setStatus"/>
+          <section v-for="group in (history || calendar ? [] : groups)" :key="group.label" class="deadline-group">
+            <h3>{{ group.label }}</h3>
+            <DeadlineRows :items="group.items" :current="now" :format="timeFormat" :busy="updating"
+              @edit="editor.open($event)" @remove="confirmRemove" @status="setStatus"/>
+          </section>
+        </template>
         <p v-else class="deadline-message">{{ filtered || (!history && filters.status !== 'active') ? 'No deadlines match these filters.' :
           history ? 'No completed deadlines yet.' : calendar ? 'No deadlines for this date.' : 'No active deadlines yet.' }}</p>
         <nav v-if="page || results.has_more" class="actions deadline-pagination" aria-label="Deadline results pages">
@@ -252,6 +295,8 @@ async function setStatus(item, status) {
           <button type="button" class="secondary small flat-button" :disabled="!results.has_more" @click="page++">Next</button>
         </nav>
       </template>
+      </div>
+      </div>
     </section>
     <DeadlineEditor ref="editor" :subjects="subjects" :format="timeFormat" :default-zone="defaultZone"
       @edited="heading?.focus()"/>

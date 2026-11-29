@@ -512,3 +512,5 @@ class RoomMessage(Base):
     text: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     __table_args__ = ({"sqlite_autoincrement": True},)
+
+

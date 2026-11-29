@@ -49,3 +49,7 @@ Desktop.ini
 *.pem
 *.p12
 *.pfx
+
+# AGENTS
+CLAUDE.md
+AGENTS.md 
