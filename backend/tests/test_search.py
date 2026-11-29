@@ -180,3 +180,41 @@ def test_users_cannot_resolve_each_others_private_refs(world):
     login(client, 'bob')
     ref = f'deck:{decks["alice", "private"]["id"]}'
     assert client.get('/api/search/recent', params={'ref': [ref]}).json()['items'] == []
+
+
+def befriend(client, first, second):
+    with client.factory.begin() as db:
+        from app.models import Friendship
+        ids = {u.username: u.id for u in db.query(User).filter(User.username.in_((first, second)))}
+        low, high = sorted((ids[first], ids[second]))
+        db.add(Friendship(first_id=low, second_id=high, requester_id=low, accepted=True))
+
+
+def test_friends_are_found_even_with_an_unlisted_profile(world):
+    """Regression: an existing friend whose profile is the default 'unlisted' returned "No results"."""
+    client, _ = world
+    add_user(client, 'chuiiei_i', 'unlisted', display_name='Lui')
+    add_user(client, 'mixed_case_9', 'unlisted')
+    login(client, 'alice')
+    assert search(client, 'chuiiei_i')['users']['items'] == []  # a stranger's unlisted profile is not discoverable
+    befriend(client, 'alice', 'chuiiei_i')
+    befriend(client, 'alice', 'mixed_case_9')
+    for term in ('chuiiei_i', 'CHUIIEI_I', 'chuiiei', 'ei_i', 'lui', 'LUI'):
+        assert [u['username'] for u in search(client, term, type='users')['users']['items']] == ['chuiiei_i'], term
+    assert [u['username'] for u in search(client, 'MIXED_case')['users']['items']] == ['mixed_case_9']
+    assert search(client, 'chui_ei')['users']['items'] == []  # underscore is literal, not a wildcard
+
+
+def test_friend_privacy_rules_hold_for_user_search(world):
+    client, _ = world
+    add_user(client, 'hidden_pal', 'private')
+    add_user(client, 'pending_pal', 'unlisted')
+    login(client, 'alice')
+    befriend(client, 'alice', 'hidden_pal')
+    with client.factory.begin() as db:
+        from app.models import Friendship
+        ids = {u.username: u.id for u in db.query(User).filter(User.username.in_(('alice', 'pending_pal')))}
+        low, high = sorted(ids.values())
+        db.add(Friendship(first_id=low, second_id=high, requester_id=low, accepted=False))
+    assert search(client, 'hidden_pal')['users']['items'] == []   # private stays hidden even from friends
+    assert search(client, 'pending_pal')['users']['items'] == []  # a pending request is not a friendship

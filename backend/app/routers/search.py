@@ -7,12 +7,12 @@ import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_user
 from app.database import get_db
-from app.models import Deck, Flashcard, User
+from app.models import Deck, Flashcard, Friendship, User
 
 router = APIRouter(prefix='/api/search', tags=['Global search'])
 
@@ -98,9 +98,16 @@ def search(q: str = Query('', max_length=200), type: SearchType = 'all',
     else:
         result['my_decks'] = empty
     if 'users' in wanted:
+        # Discoverable: public profiles, plus accepted friends unless they chose Private (the same rule as the
+        # friend profile page). Unlisted profiles of strangers stay reachable only by their link.
+        friend = exists().where(Friendship.accepted.is_(True), or_(
+            and_(Friendship.first_id == user.id, Friendship.second_id == User.id),
+            and_(Friendship.first_id == User.id, Friendship.second_id == user.id)))
         statement = select(User).where(
-            User.profile_visibility == 'public', User.suspended_at.is_(None), User.id != user.id,
-            User.username.contains(term, autoescape=True) | func.lower(User.display_name).contains(term, autoescape=True),
+            User.suspended_at.is_(None), User.id != user.id,
+            or_(User.profile_visibility == 'public', and_(User.profile_visibility != 'private', friend)),
+            func.lower(User.username).contains(term, autoescape=True)
+            | func.lower(User.display_name).contains(term, autoescape=True),
         ).order_by(func.lower(User.username).startswith(term, autoescape=True).desc(), User.username)
         result['users'] = page_of(db, statement, term, offset, size, lambda _db, rows: [user_item(row) for row in rows])
     else:

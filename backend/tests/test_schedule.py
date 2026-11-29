@@ -329,7 +329,7 @@ def test_database_adds_schedule_history_without_touching_existing_data(tmp_path,
         connection.exec_driver_sql(f'PRAGMA user_version={version}')
     init_database(engine)
     with engine.connect() as connection:
-        assert connection.exec_driver_sql('PRAGMA user_version').scalar_one() == SCHEMA_VERSION == 8
+        assert connection.exec_driver_sql('PRAGMA user_version').scalar_one() == SCHEMA_VERSION
         tables = {row[0] for row in connection.exec_driver_sql("SELECT name FROM sqlite_schema WHERE type='table'")}
         assert {'schedule_subjects', 'schedule_meetings', 'schedule_settings', 'schedule_archives'} <= tables
         if version == 7:

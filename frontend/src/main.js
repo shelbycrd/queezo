@@ -13,6 +13,7 @@ import '../css/multiple-choice.css';
 import '../css/profiles.css';
 import '../css/study-rooms.css';
 import '../css/schedule.css';
+import '../css/deadlines.css';
 import '../css/top-bar.css';
 
 // Convert old `/#/page` bookmarks (and `/#shared/token` links) to clean URLs before the router reads the location.
@@ -46,6 +47,7 @@ const router = createRouter({history:createWebHistory(), routes:[
   {path:'/notes',redirect:'/gwa-calculator'},
   page('/rooms/:code','room',() => import('./views/RoomEntry.vue'),'Study Room',{props:true,meta:{studyFocus:true}}),
   page('/class-schedule','class-schedule',() => import('./views/ScheduleView.vue'),'Class Schedule'),
+  page('/deadlines','deadlines',() => import('./views/DeadlinesView.vue'),'Deadline Tracker'),
   page('/pomodoro','pomodoro',() => import('./views/PomodoroView.vue'),'Pomodoro'),
   page('/search','search',() => import('./views/SearchView.vue'),'Search'),
   page('/profile','profile',profile,'Profile'),

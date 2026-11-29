@@ -349,6 +349,61 @@ class ScheduleArchive(Base):
     __table_args__ = {"sqlite_autoincrement": True}
 
 
+class Deadline(Base):
+    __tablename__ = "deadlines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    subject_id: Mapped[int | None] = mapped_column(ForeignKey("schedule_subjects.id", ondelete="SET NULL"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    type: Mapped[str] = mapped_column(String(12))
+    description: Mapped[str | None] = mapped_column(String(2000))
+    due_on: Mapped[date] = mapped_column(Date)
+    due_at: Mapped[datetime] = mapped_column(DateTime)
+    timezone: Mapped[str] = mapped_column(String(80))
+    priority: Mapped[str] = mapped_column(String(6))
+    status: Mapped[str] = mapped_column(String(12))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    reminder_mode: Mapped[str] = mapped_column(String(8))
+    reminder_offsets: Mapped[list[int]] = mapped_column(JSON)
+    reminder_version: Mapped[int] = mapped_column(Integer, default=1)
+    __table_args__ = (
+        Index("ix_deadlines_owner_due", "user_id", "due_at"),
+        Index("ix_deadlines_owner_due_on", "user_id", "due_on"),
+        CheckConstraint("status IN ('pending', 'in_progress', 'completed')"),
+        CheckConstraint("(status = 'completed') = (completed_at IS NOT NULL)"),
+        CheckConstraint("priority IN ('low', 'medium', 'high')"),
+        CheckConstraint("reminder_mode IN ('default', 'custom', 'disabled')"),
+        {"sqlite_autoincrement": True},
+    )
+
+
+class DeadlinePreference(Base):
+    __tablename__ = "deadline_preferences"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    offsets: Mapped[list[int]] = mapped_column(JSON, default=lambda: [1440, 180])
+    timezone: Mapped[str | None] = mapped_column(String(80))
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class DeadlineReminderDelivery(Base):
+    """A delivery is also the in-app notification identified by its id."""
+    __tablename__ = "deadline_reminder_deliveries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    deadline_id: Mapped[int] = mapped_column(ForeignKey("deadlines.id", ondelete="CASCADE"))
+    offset_minutes: Mapped[int] = mapped_column(Integer)
+    reminder_version: Mapped[int] = mapped_column(Integer)
+    due_at: Mapped[datetime] = mapped_column(DateTime)
+    delivered_at: Mapped[datetime] = mapped_column(DateTime)
+    dismissed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    __table_args__ = (
+        UniqueConstraint("deadline_id", "reminder_version", "offset_minutes"),
+        {"sqlite_autoincrement": True},
+    )
+
+
 class AchievementCredit(Base):
     """Distinct subjects already counted toward an achievement (e.g. one credit per hosted room)."""
     __tablename__ = "user_achievement_credits"

@@ -22,8 +22,25 @@ const range = n => Array.from({length: n}, (_, index) => index + 1);
   <div class="skeleton" :class="'skeleton-' + variant" role="status" aria-live="polite" aria-busy="true">
     <span class="sr-only">{{ label }}</span>
     <div aria-hidden="true" class="sk-root">
+      <ul v-if="variant === 'deadline-rows'" class="deadline-rows">
+        <li v-for="n in range(total())" :key="n" class="deadline-row">
+          <div class="deadline-row-main sk-stack"><span class="sk sk-line sk-strong" :style="{width:width(n)}"></span>
+            <span class="sk sk-line sk-small" style="width:130px"></span><span class="sk sk-line sk-small" style="width:190px"></span></div>
+          <div class="deadline-row-actions"><span class="sk sk-btn"></span><span class="sk sk-btn"></span><span class="sk sk-btn"></span></div>
+        </li>
+      </ul>
+      <div v-else-if="variant === 'deadline-calendar'">
+        <div class="deadline-calendar"><span v-for="n in 7" :key="n" class="sk sk-line" style="height:13px;width:70%"></span></div>
+        <div class="deadline-calendar"><span v-for="n in range(total())" :key="n" class="sk deadline-date"></span></div>
+      </div>
+      <ul v-else-if="variant === 'home-deadline-rows'" class="home-deadline-list">
+        <li v-for="n in range(total())" :key="n" class="home-deadline-item">
+          <div class="sk-stack"><span class="sk sk-line sk-strong" :style="{width:width(n)}"></span><span class="sk sk-line sk-small" style="width:86px"></span></div>
+          <span class="sk sk-line sk-time"></span>
+        </li>
+      </ul>
       <!-- Your Decks -->
-      <template v-if="variant === 'decks'">
+      <template v-else-if="variant === 'decks'">
         <div class="page-heading"><div><span class="sk sk-h1" style="width:min(210px,56%)"></span></div><span class="sk sk-line sk-xs"></span></div>
         <div class="deck-tools"><div class="new-deck-form"><div><span class="sk sk-label"></span><span class="sk sk-input"></span></div><span class="sk sk-btn"></span></div><span class="sk sk-btn sk-btn-wide"></span></div>
         <div class="collection-tools"><span class="sk sk-select"></span><span class="sk sk-line sk-xs"></span></div>
@@ -70,6 +87,15 @@ const range = n => Array.from({length: n}, (_, index) => index + 1);
             <div class="schedule-header"><span class="sk sk-avatar sk-avatar-lg"></span><div class="schedule-title"><span class="sk sk-line sk-h2" style="width:150px"></span><span class="sk sk-line sk-xs" style="width:200px"></span></div><span class="sk sk-btn sk-btn-small sk-btn-wide"></span></div>
             <div class="schedule-days"><span v-for="n in 7" :key="n" class="sk sk-day"></span></div>
             <div class="sk-rows sk-schedule-rows"><div v-for="n in 3" :key="n" class="sk-schedule-row"><span class="sk sk-line sk-time"></span><div class="sk-stack"><span class="sk sk-line sk-strong" :style="{width: width(n)}"></span><span class="sk sk-line sk-small" style="width:36%"></span></div></div></div>
+          </section>
+          <section class="panel home-deadlines">
+            <div class="section-heading deadline-section-heading"><span class="sk sk-line sk-h2" style="width:150px"></span><span class="sk sk-line" style="width:56px"></span></div>
+            <ul class="home-deadline-list">
+              <li v-for="n in 4" :key="n" class="home-deadline-item">
+                <div class="sk-stack"><span class="sk sk-line sk-strong" style="width:120px"></span><span class="sk sk-line sk-small" style="width:75px"></span></div>
+                <span class="sk sk-line sk-time"></span>
+              </li>
+            </ul>
           </section>
           <section class="recent-section explore-section">
             <div class="section-heading explore-heading"><span class="sk sk-line sk-h2" style="width:190px"></span><span class="sk sk-input sk-explore"></span><div class="carousel-controls"><span class="sk sk-btn sk-btn-icon"></span><span class="sk sk-btn sk-btn-icon"></span></div></div>
