@@ -29,9 +29,22 @@ Sources: [credential and token functions](../../backend/app/auth/service.py), [a
 
 Sources: [deck access](../../backend/app/services/ownership.py), [sharing and token rotation](../../backend/app/routers/decks.py), [shared solo revalidation](../../backend/app/services/multiple_choice.py), [profiles](../../backend/app/routers/profiles.py), [rooms and sockets](../../backend/app/routers/study_rooms.py), [room snapshot](../../backend/app/services/room_study.py), [CLI](../../backend/app/cli.py).
 
+## Mobile Bearer sessions
+
+The mobile app reuses the same `auth_sessions` rows, token generator, SHA-256 digest storage, fixed seven-day lifetime, suspension check and throttles as the browser. Only the transport differs.
+
+- `POST /api/auth/mobile/signup` (201) and `POST /api/auth/mobile/login` (200) run the web flow, honour `AUTH_PUBLIC_SIGNUP` and check Origin, but return `{token_type, session_token, expires_at, expires_in, user}` and set no cookie. The explicit path selects the response shape; no client-identification header changes any security decision.
+- Protected routes (including the separate GWA service, which shares `require_user`) accept `Authorization: Bearer <session_token>`. `/api/auth/me`, logout and password change work with it. `/me` omits `csrf_token` and adds `expires_at`.
+- CSRF is skipped only for a request whose session was authenticated from a Bearer header. A Bearer token is never ambient browser state, so it is not a CSRF vector. Cookie sessions keep the CSRF token and Fetch Metadata checks, and Origin is still validated whenever present.
+- A request that carries both a session cookie and a Bearer header is rejected with 400 before either credential is evaluated. Unknown, expired, revoked, suspended and malformed tokens return 401.
+- Logout deletes only the presented session. Password change deletes every session for the account, so web and mobile sessions all end. Neither sets or clears a cookie for a Bearer caller.
+- The token is accepted only from the header, never from a URL or query string, and is not logged. WebSocket authentication for mobile is not implemented yet.
+
+See [mobile development networking](../MOBILE_DEV_NETWORKING.md) for the HTTPS tunnel setup.
+
 ## Abuse controls and sensitive data
 
-- Authentication uses a 15-minute window with limits of 10 signup attempts per IP, 30 login attempts per IP, five per normalized email, and five password-change attempts per account. Throttle keys hash email/IP identifiers where used.
+- Authentication uses a 15-minute window with limits of 10 signup attempts per IP, 30 login attempts per IP, five per normalized email from the same IP (so a stranger cannot lock the owner out), 25 per normalized email across all IPs, and five password-change attempts per account. Throttle keys hash email/IP identifiers where used.
 - The HTTP middleware caps the query string at 8 KiB, auth bodies at 16 KiB, and typical API bodies at 64 KiB. Card writes have a media-derived allowance. Nginx separately applies 5 MiB body size and a per-client request rate of 60 requests/s with burst 120 to proxied API locations.
 - Study and deck routes bound deck count, card count, per-image and aggregate photo storage, session/history size, and preparation queue admission. Room services bound room counts, member capacity, invite actions, socket concurrency, and chat size and rate. See [data flows](08-data-flows-and-lifecycle.md) and [Study Rooms](06-multiplayer-study-rooms.md) for operational bounds.
 - Card text is validated for URL-like input and rendered as escaped text/list markup. Inline PNG, JPEG, and WebP photos are validated and bounded. Room chat uses Vue text interpolation with length and character checks. Validation is specific to these entry points rather than a general-purpose content moderation system.
@@ -41,6 +54,6 @@ Sources: [limits](../../backend/app/services/limits.py), [body and host controls
 
 ## Constraints
 
-Share tokens are bearer links for signed-in readers and rotate according to visibility changes. The service does not verify email or enforce MFA. The current CSP is a frame-ancestors policy, while content handling depends on escaping and validation. Client-reported Pomodoro completion records a study day and cannot attest to elapsed study time. The configured Compose gateway is loopback HTTP, so public HTTPS and forwarded client-IP behavior require a verified external deployment configuration. Local Ollama receives the card's Front and Back on cold generation; apply the same data-handling standards to its host and backups.
+Share tokens are bearer links for signed-in readers and rotate according to visibility changes. The service does not verify email or enforce MFA. The current CSP is a frame-ancestors policy, `AUTH_ENV=development` accepts loopback origins and HTTPS tunnel origins only (plain-HTTP remote hosts must use production with HTTPS), while content handling depends on escaping and validation. Client-reported Pomodoro completion records a study day and cannot attest to elapsed study time. The configured Compose gateway is loopback HTTP, so public HTTPS and forwarded client-IP behavior require a verified external deployment configuration. Local Ollama receives the card's Front and Back on cold generation; apply the same data-handling standards to its host and backups.
 
 See [deployment trust boundaries](07-deployment-and-infrastructure.md) and [risks and decisions](09-architecture-decisions.md).

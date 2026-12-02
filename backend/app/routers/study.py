@@ -10,7 +10,7 @@ from app.auth.dependencies import require_user
 from app.database import get_db, get_write_db
 from app.models import Deck, Flashcard, StudyReview, StudySession, StudySessionCard, User, utcnow
 from app.routers.decks import owned_query, require
-from app.schemas import PresentationInput, RatingInput
+from app.schemas import RowId, PresentationInput, RatingInput
 from app.services.presenters import session_view, summary_view
 from app.services.study_scheduler import apply_rating, choose_next
 from app.services import achievements
@@ -36,7 +36,7 @@ def require_presentation(session, data):
 
 
 @router.post("/decks/{deck_id}/study", status_code=201)
-def start_study(deck_id: int, user: User = Depends(require_user), db: Session = Depends(get_write_db, scope="function")):
+def start_study(deck_id: RowId, user: User = Depends(require_user), db: Session = Depends(get_write_db, scope="function")):
     deck = require(db, Deck, deck_id, user)
     require_study_slot(db, StudySession, user.id, deck_id)
     cards = list(db.scalars(owned_query(Flashcard, user).where(Flashcard.deck_id == deck_id).order_by(Flashcard.id)))

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import require_user
 from app.database import get_db, get_write_db
 from app.models import ScheduleArchive, ScheduleMeeting, ScheduleSetting, ScheduleSubject, User, utcnow
-from app.schemas import InputModel
+from app.schemas import RowId, InputModel
 from app.services import schedule
 
 router = APIRouter(prefix='/api/schedule', tags=['Class schedule'])
@@ -91,12 +91,12 @@ def owned_archive(db, user_id, archive_id):
 
 
 @router.get('/history/{archive_id}')
-def read_history_entry(archive_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+def read_history_entry(archive_id: RowId, user: User = Depends(require_user), db: Session = Depends(get_db)):
     return {'subjects': owned_archive(db, user.id, archive_id).subjects}
 
 
 @router.post('/history/{archive_id}/restore')
-def restore_history_entry(archive_id: int, user: User = Depends(require_user),
+def restore_history_entry(archive_id: RowId, user: User = Depends(require_user),
                           db: Session = Depends(get_write_db, scope='function')):
     archive = owned_archive(db, user.id, archive_id)
     schedule.restore(db, user.id, archive.subjects)
@@ -123,7 +123,7 @@ def create_subject(body: SubjectInput, user: User = Depends(require_user), db: S
 
 
 @router.put('/subjects/{subject_id}')
-def update_subject(subject_id: int, body: SubjectInput, user: User = Depends(require_user),
+def update_subject(subject_id: RowId, body: SubjectInput, user: User = Depends(require_user),
                    db: Session = Depends(get_write_db, scope='function')):
     """Replace a subject's details and meeting list in one transaction.
 
@@ -154,7 +154,7 @@ def update_subject(subject_id: int, body: SubjectInput, user: User = Depends(req
 
 
 @router.delete('/subjects/{subject_id}')
-def delete_subject(subject_id: int, user: User = Depends(require_user), db: Session = Depends(get_write_db, scope='function')):
+def delete_subject(subject_id: RowId, user: User = Depends(require_user), db: Session = Depends(get_write_db, scope='function')):
     subject = owned_subject(db, user, subject_id)
     db.execute(delete(ScheduleMeeting).where(ScheduleMeeting.subject_id == subject.id))
     db.delete(subject)

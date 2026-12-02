@@ -1,10 +1,14 @@
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
+
+from fastapi import Path
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.services.card_images import MAX_IMAGE_DATA_URL_LENGTH, validate_card_image
 from app.services.content_policy import no_urls
 
+# Database row ids are 64-bit; larger path values must not reach SQLite.
+RowId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 CardType = Literal["two_sided"]
 Difficulty = Literal["easy", "normal", "hard"]
 

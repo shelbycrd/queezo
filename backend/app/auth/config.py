@@ -36,6 +36,9 @@ def get_settings():
             raise ValueError("AUTH_TRUSTED_ORIGINS requires exact HTTP(S) origins, without paths or wildcards.")
         if '*' in origin or (environment == "production" and url.scheme != "https"):
             raise ValueError("Production origins must use HTTPS; wildcard origins are forbidden.")
+        loopback = url.hostname in {"localhost", "127.0.0.1", "::1"} or url.hostname.endswith(".localhost")
+        if environment == "development" and not loopback and url.scheme != "https":
+            raise ValueError("AUTH_ENV=development accepts loopback origins or HTTPS tunnels only. Use AUTH_ENV=production with HTTPS for any other host.")
     signup = (os.getenv("AUTH_PUBLIC_SIGNUP") or ("false" if environment == "production" else "true")).lower()
     if signup not in {"true", "false"}:
         raise ValueError("AUTH_PUBLIC_SIGNUP must be true or false.")

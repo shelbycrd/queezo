@@ -650,14 +650,7 @@ body:not(.signed-in) main { margin: 0 auto; padding: 32px 24px 48px; max-width: 
   .explore-search { flex: 1 1 100%; order: 3; }
   .home-friend-list { max-height: none; }
 }
-/* Quality of life: Continue Studying and the shortcut reference. */
-.home-continue .section-heading { margin-bottom: 10px; }
-.continue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.continue-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 14px; background: #f7faff; }
-.continue-text { min-width: 0; display: grid; gap: 2px; }
-.continue-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.continue-text small { color: var(--muted); font-size: .78rem; }
-.continue-row .button, .continue-row button { flex: none; }
+/* Quality of life: shortcut reference. */
 .shortcuts-dialog { width: min(440px, calc(100vw - 32px)); border: 1px solid #deeaf8; border-radius: 22px; padding: 22px; box-shadow: 0 18px 44px #3b5b8d33; }
 .shortcuts-dialog::backdrop { background: #1e2f4f40; }
 .shortcut-group { margin-top: 14px; }

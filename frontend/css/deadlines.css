@@ -200,7 +200,7 @@ a.home-deadline-entry:hover { background: var(--tone-bg, #eef4ff); }
 .home-deadline-all-placeholder { grid-column: 2; width: 28px; }
 
 @container home-deadlines (min-width: 28rem) {
-  .home-deadline-layout { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
+  .home-deadline-layout { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); }
   .home-deadline-calendar { padding-inline-end: 12px; }
   .home-deadline-results { margin: 0; padding: 0 0 0 12px; border-top: 0; border-inline-start: 1px solid var(--home-deadline-line); }
 }

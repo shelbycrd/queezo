@@ -87,8 +87,6 @@ What's New reads [changelog.json](../../frontend/src/data/changelog.json), a han
 
 ## Quality-of-life features
 
-**Continue Studying** ([resume.py](../../backend/app/routers/resume.py), [HomeContinue](../../frontend/src/components/HomeContinue.vue)). Derived from the viewer's own Classic and Multiple-Choice session history on decks they still own, with no extra table. A resume link is offered only while a session is genuinely open (Classic `active`; Multiple-Choice `preparing` or `active` and not expired); every other deck offers Study Again, and progress is shown only for an open session.
-
 **Shortcuts** ([shortcuts.js](../../frontend/src/services/shortcuts.js)). One document handler in `App.vue` decides via pure helpers (`globalShortcut`, `optionShortcut`), ignoring modifiers, repeats, IME composition, typing targets and open `<dialog>`s. Pages opt into `N` with a `data-shortcut-new` attribute; with none, `N` opens `/flashcards`. The reference is [ShortcutsDialog](../../frontend/src/components/ShortcutsDialog.vue).
 
 **Bulk card editing** (`POST /api/cards/bulk/delete` and `/bulk/move` in [decks.py](../../backend/app/routers/decks.py)). Requests carry 1–150 distinct ids. Every id must be an owned card or the whole request fails with 404 (no partial update); a move also needs an owned target deck with room under the 150-card limit (409) and enforces photo limits. Moved cards keep their ids and content, so session snapshots stay valid, and their cached Multiple-Choice distractors are deleted explicitly because the database triggers only clear caches that use the card as a source. [BulkCardToolbar](../../frontend/src/components/BulkCardToolbar.vue) hosts the actions. Cards have no other shareable property today, so there is no bulk property update.

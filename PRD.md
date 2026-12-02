@@ -25,7 +25,6 @@ The feature supports keyboard operation and responsive layouts. See [Deadline Tr
 
 ## Quality-of-life improvements
 
-- **Continue Studying.** Home lists recently studied decks. A deck resumes only when it has a valid unexpired session; otherwise it offers Study Again. No progress is invented.
 - **Keyboard shortcuts.** `?` opens the reference, `/` focuses search, `N` opens the page's create action, `Esc` closes dialogs, and `1`–`4` answer Multiple-Choice questions. Shortcuts are off while typing or while a dialog is open.
 - **Bulk card editing.** In a deck, Select mode picks up to 150 cards to delete (with confirmation) or move to another owned deck. Each action succeeds completely or changes nothing.
 - **Autosaved drafts.** Unsaved card text is kept in this browser per account, deck and card, offered back with Restore or Discard, and warned about when the card changed since.

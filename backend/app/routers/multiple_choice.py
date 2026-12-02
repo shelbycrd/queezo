@@ -7,14 +7,14 @@ from starlette.concurrency import run_in_threadpool
 from app.auth.dependencies import require_user
 from app.database import get_db, get_write_db
 from app.models import User
-from app.schemas import MultipleChoiceAnswer, MultipleChoiceTiming
+from app.schemas import RowId, MultipleChoiceAnswer, MultipleChoiceTiming
 from app.services import multiple_choice as study
 
 router = APIRouter(prefix="/api", tags=["Multiple-choice study"])
 
 
 @router.post("/decks/{deck_id}/multiple-choice", status_code=202)
-async def start(deck_id: int, request: Request, user: User = Depends(require_user),
+async def start(deck_id: RowId, request: Request, user: User = Depends(require_user),
                 timing: MultipleChoiceTiming | None = None):
     return await request.app.state.multiple_choice_jobs.submit(
         user.id, study.create_session, deck_id, user.id, timing,
@@ -30,7 +30,7 @@ async def start_shared(token: str, request: Request, user: User = Depends(requir
 
 
 @router.get("/decks/{deck_id}/multiple-choice/sessions")
-def history(deck_id: int, user: User = Depends(require_user), db: Session = Depends(get_db),
+def history(deck_id: RowId, user: User = Depends(require_user), db: Session = Depends(get_db),
             limit: int = Query(50, ge=1, le=50)):
     return study.history(db, deck_id, user.id, limit=limit)
 

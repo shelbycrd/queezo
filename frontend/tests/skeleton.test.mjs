@@ -6,11 +6,11 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const skeleton = read('src/components/LoadingSkeleton.vue');
 const css = read('css/skeleton.css');
 
-const pageVariants = ['decks', 'deck', 'shared-deck', 'home', 'profile', 'summary', 'study-card', 'schedule', 'results', 'schedule-rows', 'friends', 'track', 'continue'];
+const pageVariants = ['decks', 'deck', 'shared-deck', 'home', 'profile', 'summary', 'study-card', 'schedule', 'results', 'schedule-rows', 'friends', 'track'];
 
 test('every page-specific skeleton variant is rendered', () => {
   for (const name of pageVariants) assert.ok(skeleton.includes("'" + name + "'") || skeleton.includes('"' + name + '"') || skeleton.includes(name), name);
-  for (const name of ['decks', 'deck', 'shared-deck', 'home', 'profile', 'summary', 'study-card', 'schedule', 'results', 'schedule-rows', 'continue'])
+  for (const name of ['decks', 'deck', 'shared-deck', 'home', 'profile', 'summary', 'study-card', 'schedule', 'results', 'schedule-rows'])
     assert.match(skeleton, new RegExp(`variant === '${name}'`), name);
 });
 
@@ -54,7 +54,6 @@ test('consumers request the page-specific variants', () => {
     'src/views/SearchView.vue': 'variant="results"',
     'src/components/HomeSchedule.vue': 'variant="schedule-rows"',
     'src/components/FriendsDrawer.vue': 'variant="friends"',
-    'src/components/HomeContinue.vue': 'variant="continue"',
   };
   for (const [file, text] of Object.entries(uses)) assert.ok(read(file).includes(text), file);
 });

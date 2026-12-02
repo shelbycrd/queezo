@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.auth.config import get_settings
 from app.auth.service import (
-    RATE_WINDOW_SECONDS, SESSION_SECONDS, create_user, csrf_token, hash_token, normalize_email,
+    RATE_WINDOW_SECONDS, SESSION_SECONDS, create_user, csrf_token, hash_token, login_pair_key, normalize_email,
     reserve_login_attempt, validate_password, verify_password,
 )
 from app.database import get_db, make_engine
@@ -390,7 +390,8 @@ def test_login_attempt_prunes_expired_buckets_but_retains_live_metadata(anonymou
         db.commit()
     with anonymous_client.factory() as db:
         buckets = {bucket.key: bucket for bucket in db.scalars(select(LoginThrottle))}
-        assert set(buckets) == {fresh_key, f'ip:{hash_token("new-address")}', f'email:{hash_token("new@example.com")}'}
+        assert set(buckets) == {fresh_key, f'ip:{hash_token("new-address")}', f'email:{hash_token("new@example.com")}',
+                                login_pair_key('new@example.com', 'new-address')}
         assert all(key not in buckets for key in expired_keys)
         assert buckets[fresh_key].attempts == 3
         assert buckets[fresh_key].window_started == now - timedelta(seconds=RATE_WINDOW_SECONDS - 1)
@@ -451,3 +452,45 @@ def test_password_change_checks_current_password_and_revokes_every_session(anony
     client.cookies.clear()
     assert client.post('/api/auth/login', json={'email':'learner@example.com','password':PASSWORD}).status_code == 401
     login(client, password=replacement)
+
+
+def test_login_lockout_is_scoped_to_the_attacking_address(anonymous_client):
+    with anonymous_client.factory() as db:
+        for _ in range(5):
+            assert reserve_login_attempt(db, 'victim@example.com', 'attacker') == 0
+        assert reserve_login_attempt(db, 'victim@example.com', 'attacker') > 0
+        # The account owner, connecting from elsewhere, is not locked out.
+        assert reserve_login_attempt(db, 'victim@example.com', 'owner') == 0
+
+
+def test_account_wide_login_limit_still_bounds_distributed_guessing(anonymous_client):
+    with anonymous_client.factory() as db:
+        for number in range(25):
+            assert reserve_login_attempt(db, 'target@example.com', f'host-{number}') == 0
+        assert reserve_login_attempt(db, 'target@example.com', 'host-new') > 0
+
+
+def test_development_environment_rejects_non_loopback_origins(monkeypatch):
+    monkeypatch.setenv('AUTH_ENV', 'development')
+    monkeypatch.setenv('AUTH_COOKIE_SECURE', 'false')
+    get_settings.cache_clear()
+    try:
+        monkeypatch.setenv('AUTH_TRUSTED_ORIGINS', 'http://localhost:8080,http://127.0.0.1:8080')
+        assert get_settings().environment == 'development'
+        get_settings.cache_clear()
+        monkeypatch.setenv('AUTH_TRUSTED_ORIGINS', 'http://study.example.com')
+        with pytest.raises(ValueError):
+            get_settings()
+        get_settings.cache_clear()
+        monkeypatch.setenv('AUTH_TRUSTED_ORIGINS', 'http://localhost:8080,https://demo.ngrok-free.dev')
+        assert get_settings().environment == 'development'
+    finally:
+        get_settings.cache_clear()
+
+
+@pytest.mark.parametrize('path', ['/api/decks/{}', '/api/decks/{}/cards', '/api/cards/{}',
+                                  '/api/deadlines/{}', '/api/schedule/history/{}'])
+def test_oversized_row_ids_are_rejected_not_500(client, path):
+    for value in (2**63, 10**20):
+        assert client.get(path.format(value)).status_code == 422
+    assert client.get(path.format(2**63 - 1)).status_code == 404

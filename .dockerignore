@@ -24,3 +24,4 @@ secrets
 **/*.pem
 **/*.p12
 **/*.pfx
+mobile

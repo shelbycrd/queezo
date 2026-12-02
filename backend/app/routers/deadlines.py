@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import require_user
 from app.database import get_db, get_write_db
 from app.models import Deadline, DeadlinePreference, DeadlineReminderDelivery, ScheduleSubject, User, utcnow
-from app.schemas import InputModel
+from app.schemas import RowId, InputModel
 from app.services import deadlines as service
 
 router = APIRouter(prefix='/api/deadlines', tags=['Deadline tracker'])
@@ -216,7 +216,7 @@ def check_reminders(user: User = Depends(require_user), db: Session = Depends(ge
 
 
 @router.delete('/reminders/{notification_id}', status_code=204)
-def dismiss_reminder(notification_id: int, user: User = Depends(require_user),
+def dismiss_reminder(notification_id: RowId, user: User = Depends(require_user),
                      db: Session = Depends(get_write_db, scope='function')):
     delivery = db.scalar(select(DeadlineReminderDelivery).join(Deadline)
                          .where(DeadlineReminderDelivery.id == notification_id, Deadline.user_id == user.id))
@@ -228,12 +228,12 @@ def dismiss_reminder(notification_id: int, user: User = Depends(require_user),
 
 
 @router.get('/{deadline_id}')
-def get_deadline(deadline_id: int, user: User = Depends(require_user), db: Session = Depends(get_db)):
+def get_deadline(deadline_id: RowId, user: User = Depends(require_user), db: Session = Depends(get_db)):
     return service.view(*owned_deadline(db, user.id, deadline_id))
 
 
 @router.patch('/{deadline_id}')
-def update_deadline(deadline_id: int, body: DeadlinePatch, user: User = Depends(require_user),
+def update_deadline(deadline_id: RowId, body: DeadlinePatch, user: User = Depends(require_user),
                     db: Session = Depends(get_write_db, scope='function')):
     item, _ = owned_deadline(db, user.id, deadline_id)
     subject = set_fields(db, item, body.model_dump(exclude_unset=True))
@@ -242,7 +242,7 @@ def update_deadline(deadline_id: int, body: DeadlinePatch, user: User = Depends(
 
 
 @router.delete('/{deadline_id}', status_code=204)
-def delete_deadline(deadline_id: int, user: User = Depends(require_user),
+def delete_deadline(deadline_id: RowId, user: User = Depends(require_user),
                     db: Session = Depends(get_write_db, scope='function')):
     item, _ = owned_deadline(db, user.id, deadline_id)
     db.delete(item)

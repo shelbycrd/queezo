@@ -92,8 +92,6 @@ const currentMonthWeeks = () => monthDays(localDateKey(new Date()).slice(0, 7)).
             <div class="section-heading home-deadline-heading"><span class="sk sk-line sk-h2" style="width:174px"></span><span class="sk sk-line" style="width:48px"></span></div>
             <HomeDeadlinePlaceholder :weeks="currentMonthWeeks()"/>
           </section>
-          <section class="panel home-continue"><div class="section-heading"><span class="sk sk-line sk-h2" style="width:160px"></span></div>
-            <ul class="continue-list sk-continue"><li v-for="n in 2" :key="n" class="continue-row"><div class="continue-text"><span class="sk sk-line sk-strong" :style="{width: width(n)}"></span><span class="sk sk-line sk-small" style="width:46%"></span></div><span class="sk sk-btn sk-btn-small"></span></li></ul></section>
           <section class="recent-section explore-section">
             <div class="section-heading explore-heading"><span class="sk sk-line sk-h2" style="width:190px"></span><span class="sk sk-input sk-explore"></span><div class="carousel-controls"><span class="sk sk-btn sk-btn-icon"></span><span class="sk sk-btn sk-btn-icon"></span></div></div>
             <div class="recent-track sk-track"><SkeletonTile v-for="n in 4" :key="n" :buttons="2"/></div>
@@ -151,7 +149,6 @@ const currentMonthWeeks = () => monthDays(localDateKey(new Date()).slice(0, 7)).
       </template>
 
       <!-- Deck tiles: Public Decks on a profile -->
-      <ul v-else-if="variant === 'continue'" class="continue-list sk-continue"><li v-for="n in total()" :key="n" class="continue-row"><div class="continue-text"><span class="sk sk-line sk-strong" :style="{width: width(n)}"></span><span class="sk sk-line sk-small" style="width:46%"></span></div><span class="sk sk-btn sk-btn-small"></span></li></ul>
 
       <div v-else-if="variant === 'grid'" class="deck-grid"><SkeletonTile v-for="n in total()" :key="n"/></div>
       <!-- Deck tiles: the horizontal Explore row on Home -->

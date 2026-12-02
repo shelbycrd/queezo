@@ -108,12 +108,22 @@ def new_session(db, user):
     return token, record
 
 
+ACCOUNT_LOGIN_LIMIT = 25
+
+
+def login_pair_key(email, address):
+    return f'email-ip:{hash_token(email)}:{hash_token(address)}'
+
+
 def reserve_login_attempt(db, email, address):
     now = utcnow()
     db.execute(delete(LoginThrottle).where(
         LoginThrottle.window_started <= now - timedelta(seconds=RATE_WINDOW_SECONDS)))
     # Store only hashes of the email and client address in limiter buckets.
-    keys = [(f'ip:{hash_token(address)}', 30), (f'email:{hash_token(email)}', 5)]
+    # The tight per-email limit is scoped to the client address, so a stranger cannot lock the
+    # account owner out; a looser account-wide limit still bounds distributed guessing.
+    keys = [(f'ip:{hash_token(address)}', 30), (login_pair_key(email, address), 5),
+            (f'email:{hash_token(email)}', ACCOUNT_LOGIN_LIMIT)]
     buckets = []
     for key, limit in keys:
         bucket = db.get(LoginThrottle, key)
