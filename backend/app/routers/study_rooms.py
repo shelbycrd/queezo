@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import timedelta
 from time import monotonic
 from typing import Literal
@@ -16,9 +17,11 @@ from app.auth.dependencies import require_user
 from app.auth.service import hash_token, reserve_account_action
 from app.database import get_db, get_db_factory, get_write_db, write_transaction
 from app.models import AuthSession, Deck, Flashcard, RoomInvite, RoomMember, RoomSession, StudyRoom, User, utcnow
-from app.services import room_study, study_rooms as rooms
+from app.services import push, room_study, study_rooms as rooms
+from app.services.socket_tickets import TicketLimit
 
 router = APIRouter(prefix='/api/rooms', tags=['Study Rooms'])
+logger = logging.getLogger(__name__)
 
 
 class InviteInput(BaseModel):
@@ -41,6 +44,11 @@ class ReadyInput(BaseModel):
 
 class InvitationResponse(BaseModel):
     accept: bool
+
+
+class TicketInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    room_id: UUID | None = None  # None requests a ticket for the notifications socket.
 
 
 def overview_for(db, user_id):
@@ -67,8 +75,11 @@ def create(body: InviteInput, request: Request, tasks: BackgroundTasks, user: Us
     if reserve_account_action(db, f'room-create:{user.id}', 12):
         rooms.fail(429, 'Too many room creations. Try again later.')
     room_id, recipient = rooms.create(db, user.id, body.username)
+    code = db.get(StudyRoom, room_id).code
     tasks.add_task(notify_invitation_changes, request.app.state.room_engine, (user.id, recipient))
-    return {'id': room_id, 'code': db.get(StudyRoom, room_id).code}
+    if push.enabled():  # Off by default: nothing extra is scheduled.
+        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient, user.display_name, room_id, code)
+    return {'id': room_id, 'code': code}
 
 
 ROOM_LOOKUP_MISSES = 30
@@ -87,6 +98,27 @@ def resolve(reference: str, user: User = Depends(require_user), factory=Depends(
     if blocked:
         rooms.fail(429, 'Too many room lookups. Try again later.')
     rooms.fail(404, 'Study room not found.')
+
+
+@router.post('/live-ticket')
+def live_ticket(body: TicketInput, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """Issue a single-use, 30-second WebSocket ticket for a Bearer (mobile) session.
+
+    Browsers keep using their cookie. The ticket replaces only the credential on the socket handshake; the
+    socket still re-checks the session, membership and limits exactly as it does for cookie connections.
+    """
+    if request.state.auth_source != 'bearer':
+        rooms.fail(403, 'Live tickets are for app sessions. Browsers connect with their session cookie.')
+    scope = 'notifications'
+    if body.room_id is not None:
+        consistent_read(db)
+        room, _ = rooms.membership(db, str(body.room_id), user.id)
+        scope = 'room:' + room.id
+    try:
+        ticket = request.app.state.socket_tickets.issue(request.state.auth_session.token_hash, scope)
+    except TicketLimit:
+        rooms.fail(429, 'Too many live connection attempts. Try again shortly.')
+    return {'ticket': ticket, 'expires_in': 30}
 
 
 @router.post('/{room_id}/invitation', status_code=204)
@@ -117,6 +149,8 @@ def invite(room_id: UUID, body: InviteInput, request: Request, tasks: Background
         rooms.fail(429, 'Too many room invitations. Try again later.')
     recipient = rooms.invite(db, room, user.id, body.username)
     tasks.add_task(notify_invitation_changes, request.app.state.room_engine, (recipient,))
+    if push.enabled():
+        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient, user.display_name, room.id, room.code)
 
 
 @router.patch('/{room_id}/settings', status_code=204)
@@ -222,12 +256,25 @@ def socket_state(factory, room_id, token_hash, *, refresh=False, reconnect=False
         return member.user_id, room_study.study_view(db, room, member.user_id)
 
 
-def socket_session_hash(socket):
+def socket_session_hash(socket, scope):
+    """Session token hash for a socket: the browser cookie (trusted Origin required, unchanged), or else a
+    single-use ticket from /live-ticket for this exact scope. Native apps may omit Origin; when one is sent
+    it must still be trusted. The long-lived Bearer token itself is never accepted on a socket URL."""
     settings = get_settings()
+    origin = socket.headers.get('origin')
     token = socket.cookies.get(settings.cookie_name, '')
-    if socket.headers.get('origin') in settings.trusted_origins and 40 <= len(token) <= 128:
-        return hash_token(token)
-    return None
+    if token:
+        if origin in settings.trusted_origins and 40 <= len(token) <= 128:
+            return hash_token(token)
+        return None
+    ticket = socket.query_params.get('ticket')
+    if not ticket:
+        return None
+    if origin is not None and origin not in settings.trusted_origins:
+        # Logged without the ticket or origin value, so device testing can tell this refusal apart.
+        logger.info('Refused a ticket socket: untrusted Origin header.')
+        return None
+    return socket.app.state.socket_tickets.redeem(ticket, scope)
 
 
 def notification_state(factory, token_hash):
@@ -241,7 +288,7 @@ def notification_state(factory, token_hash):
 
 @router.websocket('/notifications/live')
 async def live_notifications(socket: WebSocket):
-    token_hash = socket_session_hash(socket)
+    token_hash = socket_session_hash(socket, 'notifications')
     if not token_hash:
         await socket.close(code=1008)
         return
@@ -297,11 +344,11 @@ async def live_notifications(socket: WebSocket):
 
 @router.websocket('/{room_id}/live')
 async def live(socket: WebSocket, room_id: UUID):
-    token_hash = socket_session_hash(socket)
+    room_id = str(room_id)
+    token_hash = socket_session_hash(socket, 'room:' + room_id)
     if not token_hash:
         await socket.close(code=1008)
         return
-    room_id = str(room_id)
     engine = socket.app.state.room_engine
     factory = engine.factory
     initial = await run_in_threadpool(socket_state, factory, room_id, token_hash)

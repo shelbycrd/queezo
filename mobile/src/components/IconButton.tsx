@@ -11,8 +11,9 @@ export interface IconButtonProps {
   disabled?: boolean;
 }
 
-const fg = { default: colors.ink, primary: colors.primary, danger: colors.dangerText } as const;
+const fg = { default: colors.secondaryInk, primary: colors.primary, danger: colors.dangerText } as const;
 
+/** The website's `.icon-button`: a 37px circle. hitSlop keeps the full touch target. */
 export function IconButton({ icon, label, onPress, tone = 'default', disabled }: IconButtonProps) {
   return (
     <Pressable
@@ -21,10 +22,10 @@ export function IconButton({ icon, label, onPress, tone = 'default', disabled }:
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={4}
+      hitSlop={(sizes.touch - sizes.iconButton) / 2 + 2}
       style={({ pressed }) => [styles.base, pressed && { backgroundColor: colors.lavender }, disabled && { opacity: 0.4 }]}
     >
-      <Icon name={icon} color={fg[tone]} />
+      <Icon name={icon} size={sizes.icon} color={fg[tone]} />
     </Pressable>
   );
 }

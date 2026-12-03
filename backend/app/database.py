@@ -36,7 +36,7 @@ engine = make_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 logger = logging.getLogger(__name__)
 
 
@@ -71,7 +71,7 @@ def init_database(target=engine):
             if version == SCHEMA_VERSION:
                 connection.commit()
                 return
-            if version not in {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}:
+            if version not in {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}:
                 raise RuntimeError("Unsupported SQLite schema version. Use the matching Queezo release.")
             existing = connection.exec_driver_sql(
                 "SELECT 1 FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT 1"
@@ -90,7 +90,8 @@ def init_database(target=engine):
             upgrade_room_codes(connection)
             if version < 6:
                 upgrade_achievements(connection)
-            # V7 adds schedules, V8 adds schedule history, V9 adds deadlines, and V10 added favorites (table now unused, left in place).
+            # V7 adds schedules, V8 adds schedule history, V9 adds deadlines, V10 added favorites (table now unused,
+            # left in place), and V11 adds push_tokens. New tables come from create_all above; nothing is rewritten.
             connection.exec_driver_sql(f"PRAGMA user_version={SCHEMA_VERSION}")
             connection.commit()
             logger.info("SQLite schema upgraded to version %s", SCHEMA_VERSION)

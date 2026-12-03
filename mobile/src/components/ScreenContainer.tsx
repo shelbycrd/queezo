@@ -43,7 +43,8 @@ export function ScreenContainer({ children, scroll = true, centered, edges = ['t
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  scroll: { flexGrow: 1, padding: spacing.lg },
+  // The website's phone layout: 16px gutters and 14px between panels.
+  scroll: { flexGrow: 1, paddingHorizontal: 16, paddingTop: spacing.md, paddingBottom: spacing.xl },
   content: { width: '100%', maxWidth: sizes.maxContentWidth, alignSelf: 'center', gap: spacing.md },
   centered: { justifyContent: 'center' },
 });

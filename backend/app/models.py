@@ -514,3 +514,19 @@ class RoomMessage(Base):
     __table_args__ = ({"sqlite_autoincrement": True},)
 
 
+
+
+class PushToken(Base):
+    """An Expo push token for one signed-in app session (schema V11).
+
+    Tied to the session row, so logout, password change, expiry cleanup and admin suspension paths that
+    delete sessions also remove the device's token (ON DELETE CASCADE). One row per session.
+    """
+    __tablename__ = "push_tokens"
+    session_hash: Mapped[str] = mapped_column(
+        String(64), ForeignKey("auth_sessions.token_hash", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token: Mapped[str] = mapped_column(String(200), index=True)
+    platform: Mapped[str] = mapped_column(String(8))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (CheckConstraint("platform IN ('android', 'ios')", name="ck_push_tokens_platform"),)

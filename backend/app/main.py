@@ -15,12 +15,17 @@ from starlette.concurrency import run_in_threadpool
 from app.database import get_db, get_db_factory, init_database
 from app.errors import validation_error
 from app.routers import activity, decks, friends, multiple_choice, profiles, study, study_rooms
-from app.routers import community, deadlines, export, schedule, search
+from app.routers import community, deadlines, export, push, schedule, search
+from app.logging_filters import install_ticket_redaction
 from app.auth.router import router as auth_router
 from app.auth.config import get_settings
 from app.auth.middleware import PrivateResponseHeaders
 from app.services.room_study import RoomEngine
+from app.services.socket_tickets import TicketStore
 from app.services.multiple_choice import PreparationJobs, recover_interrupted
+
+
+install_ticket_redaction()
 
 
 @asynccontextmanager
@@ -29,6 +34,7 @@ async def lifespan(application):
     init_database()
     await run_in_threadpool(recover_interrupted)
     application.state.auth_slots = Semaphore(4)
+    application.state.socket_tickets = TicketStore()
     jobs = PreparationJobs()
     application.state.multiple_choice_jobs = jobs
     factory = application.dependency_overrides.get(get_db_factory, get_db_factory)()
@@ -55,6 +61,7 @@ app.include_router(schedule.router)
 app.include_router(deadlines.router)
 app.include_router(search.router)
 app.include_router(export.router)
+app.include_router(push.router)
 app.add_middleware(PrivateResponseHeaders)
 
 

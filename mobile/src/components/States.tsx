@@ -5,11 +5,11 @@ import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-function StateLayout({ icon, tint, title, message, children }: { icon: IconName; tint: string; title: string; message?: string; children?: ReactNode }) {
+function StateLayout({ icon, tint, ink, title, message, children, boxed }: { icon: IconName; tint: string; ink: string; title: string; message?: string; children?: ReactNode; boxed?: boolean }) {
   return (
-    <View style={styles.wrap}>
-      <View style={[styles.badge, { backgroundColor: tint }]}><Icon name={icon} size={32} color={colors.primary} /></View>
-      <Text variant="heading" style={styles.center}>{title}</Text>
+    <View style={[styles.wrap, boxed && styles.boxed]}>
+      <View style={[styles.badge, { backgroundColor: tint }]}><Icon name={icon} size={25} color={ink} /></View>
+      <Text variant="heading" style={[styles.center, { fontSize: 16 }]}>{title}</Text>
       {message ? <Text tone="muted" style={styles.center}>{message}</Text> : null}
       {children}
     </View>
@@ -26,8 +26,8 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, message, icon = 'albums-outline', actionLabel, onAction }: EmptyStateProps) {
   return (
-    <StateLayout icon={icon} tint={colors.lavender} title={title} message={message}>
-      {actionLabel && onAction ? <Button label={actionLabel} variant="secondary" fullWidth={false} onPress={onAction} /> : null}
+    <StateLayout icon={icon} tint={colors.emptyIconBg} ink={colors.emptyIconInk} title={title} message={message} boxed>
+      {actionLabel && onAction ? <Button label={actionLabel} variant="secondary" size="small" fullWidth={false} onPress={onAction} /> : null}
     </StateLayout>
   );
 }
@@ -42,8 +42,8 @@ export interface ErrorStateProps {
 
 export function ErrorState({ title = 'Something went wrong', message, onRetry, retryLabel = 'Try again', retrying }: ErrorStateProps) {
   return (
-    <StateLayout icon="cloud-offline-outline" tint={colors.errorBg} title={title} message={message}>
-      {onRetry ? <Button label={retryLabel} fullWidth={false} loading={retrying} onPress={onRetry} /> : null}
+    <StateLayout icon="cloud-offline-outline" tint={colors.errorBg} ink={colors.errorText} title={title} message={message}>
+      {onRetry ? <Button label={retryLabel} size="small" fullWidth={false} loading={retrying} onPress={onRetry} /> : null}
     </StateLayout>
   );
 }
@@ -64,8 +64,10 @@ export function Notice({ message, tone = 'error' }: { message: string | null; to
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
-  badge: { width: 72, height: 72, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+  wrap: { alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.lg },
+  // The website's .empty-state: translucent white, dashed #cad9f0 border, radius 28; 50px icon tile, radius 19.
+  boxed: { backgroundColor: colors.emptyBg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.emptyBorder, borderRadius: 28, paddingVertical: 28 },
+  badge: { width: 50, height: 50, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   center: { textAlign: 'center' },
-  notice: { borderWidth: 1, borderRadius: radius.sm, padding: spacing.md },
+  notice: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 10 },
 });

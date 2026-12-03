@@ -5,16 +5,18 @@ import {
   useFonts,
 } from '@expo-google-fonts/quicksand';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import * as Linking from 'expo-linking';
+import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createQueryClient } from '../src/api/queryClient';
 import { areaFor } from '../src/auth/access';
 import { AuthProvider, useAuthController, useAuthState } from '../src/auth/AuthProvider';
 import { describeError } from '../src/api/errors';
 import { ErrorState, Logo, LoadingIndicator, ScreenContainer, ToastProvider } from '../src/components';
+import { linkRoute } from '../src/features/links/deepLinks';
 import { useAppLifecycle } from '../src/hooks/useAppLifecycle';
 import { colors } from '../src/theme';
 
@@ -50,6 +52,23 @@ function Gate() {
   const state = useAuthState();
   const controller = useAuthController();
   const area = areaFor(state);
+  const router = useRouter();
+  const url = Linking.useURL();
+  const pending = useRef<string | null>(null);
+
+  // A link opened while signed out (or before the session is restored) is kept in memory and opened
+  // right after sign-in. Signed-in links are routed by Expo Router directly.
+  useEffect(() => {
+    const route = linkRoute(url);
+    if (route && area !== 'app') pending.current = route;
+  }, [url, area]);
+  useEffect(() => {
+    if (area !== 'app' || !pending.current) return;
+    const route = pending.current;
+    pending.current = null;
+    const timer = setTimeout(() => router.push(route as never), 0);
+    return () => clearTimeout(timer);
+  }, [area, router]);
 
   if (area === 'loading') {
     return (

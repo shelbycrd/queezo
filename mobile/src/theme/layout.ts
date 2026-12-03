@@ -1,22 +1,33 @@
-export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
-export const radius = { sm: 12, md: 20, lg: 28, pill: 999 } as const;
+/** Spacing scale. Screens use `md` (16) as the side gutter, matching the website's phone padding. */
+export const spacing = { xxs: 2, xs: 4, sm: 8, md: 14, lg: 20, xl: 28, xxl: 40 } as const;
 
-/** Component sizes. `touch` is the minimum interactive target (Apple 44pt, Material 48dp). */
+/**
+ * Radii from the website: segmented buttons 9, segmented track and day strip 12, inputs 17,
+ * buttons 24 (a pill at control height), panels 26 on phones, deck tiles 25-30.
+ */
+export const radius = { xs: 9, sm: 12, input: 17, md: 20, lg: 26, xl: 30, pill: 999 } as const;
+
+/**
+ * Component sizes. `touch` is the minimum interactive target (Material 48dp, above Apple's 44pt);
+ * compact visible controls reach it with `hitSlop` instead of being drawn at 48.
+ */
 export const sizes = {
   touch: 48,
-  control: 52,
-  iconButton: 48,
-  icon: 22,
-  iconSmall: 18,
-  badgeHeight: 26,
-  avatar: 56,
+  control: 44,
+  controlSmall: 32,
+  iconButton: 38,
+  icon: 20,
+  iconSmall: 16,
+  badgeHeight: 22,
+  avatar: 48,
   maxContentWidth: 560,
   hairline: 1,
 } as const;
 
+/** The website's cloud shadow (0 10px 32px #4a6ca00a) and its raised variant for sheets and dialogs. */
 export const shadows = {
   none: { shadowOpacity: 0, elevation: 0 },
-  card: { shadowColor: '#4a6ca0', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 2 },
+  card: { shadowColor: '#4a6ca0', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 1 },
   raised: { shadowColor: '#4a6ca0', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.16, shadowRadius: 20, elevation: 8 },
 } as const;
 

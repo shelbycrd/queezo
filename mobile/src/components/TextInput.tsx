@@ -13,19 +13,21 @@ export interface TextInputProps extends Omit<RNTextInputProps, 'style'> {
   hint?: string;
   /** Receives the native input so a parent can move focus (e.g. email -> password). */
   inputRef?: (handle: InputHandle | null) => void;
+  /** Keep the label for screen readers only, like the website's `sr-only` search labels. */
+  hideLabel?: boolean;
 }
 
 /** Labelled input with inline validation. `secureTextEntry` adds a show/hide toggle. */
-export function TextInput({ label, error, hint, secureTextEntry, onFocus, onBlur, inputRef, ...props }: TextInputProps) {
+export function TextInput({ label, error, hint, secureTextEntry, onFocus, onBlur, inputRef, hideLabel, ...props }: TextInputProps) {
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const isPassword = !!secureTextEntry;
-  const border = error ? colors.errorLine : focused ? colors.focus : colors.line;
+  const border = error ? colors.errorLine : focused ? colors.inputFocus : colors.inputBorder;
 
   return (
     <View style={styles.wrap}>
-      <Text variant="label" tone="muted">{label}</Text>
-      <View style={[styles.box, { borderColor: border, borderWidth: focused || error ? 2 : 1 }]}>
+      {hideLabel ? null : <Text variant="label" style={{ color: colors.labelInk }}>{label}</Text>}
+      <View style={[styles.box, { borderColor: border, backgroundColor: focused ? colors.surface : colors.inputBg }]}>
         <RNTextInput
           ref={inputRef}
           accessibilityLabel={label}
@@ -47,7 +49,7 @@ export function TextInput({ label, error, hint, secureTextEntry, onFocus, onBlur
             hitSlop={8}
             style={styles.toggle}
           >
-            <Icon name={revealed ? 'eye-off-outline' : 'eye-outline'} color={colors.muted} />
+            <Icon name={revealed ? 'eye-off-outline' : 'eye-outline'} size={sizes.icon} color={colors.muted} />
           </Pressable>
         ) : null}
       </View>
@@ -61,8 +63,9 @@ export function TextInput({ label, error, hint, secureTextEntry, onFocus, onBlur
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  box: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.sm, minHeight: sizes.control },
-  input: { flex: 1, color: colors.ink, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: sizes.control },
-  toggle: { width: sizes.touch, height: sizes.touch, alignItems: 'center', justifyContent: 'center' },
+  wrap: { gap: 6 },
+  // The website's input: #f6f9ff fill, #dce6f5 border, radius 17, padding 12x15; white with #7a9fde border on focus.
+  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.input, minHeight: sizes.control },
+  input: { flex: 1, color: colors.ink, paddingHorizontal: 15, paddingVertical: 10, minHeight: sizes.control - 2 },
+  toggle: { width: sizes.control, height: sizes.control - 2, alignItems: 'center', justifyContent: 'center' },
 });

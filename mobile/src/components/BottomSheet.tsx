@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal as RNModal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal as RNModal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadows, sizes, spacing } from '../theme';
 import { Text } from './Text';
@@ -16,7 +16,7 @@ export function BottomSheet({ visible, onClose, title, children }: BottomSheetPr
   const insets = useSafeAreaInsets();
   return (
     <RNModal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.wrap}>
+      <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable accessibilityLabel="Close" accessibilityRole="button" style={styles.backdrop} onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]} accessibilityViewIsModal>
           <Pressable accessibilityRole="button" accessibilityLabel="Close sheet" onPress={onClose} style={styles.handleHit}>
@@ -25,7 +25,7 @@ export function BottomSheet({ visible, onClose, title, children }: BottomSheetPr
           {title ? <Text variant="heading">{title}</Text> : null}
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>{children}</ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </RNModal>
   );
 }

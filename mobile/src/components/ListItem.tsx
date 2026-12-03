@@ -8,21 +8,23 @@ export interface ListItemProps {
   title: string;
   subtitle?: string;
   leadingIcon?: IconName;
+  /** Custom leading element (e.g. a website line icon) drawn in the same tile as `leadingIcon`. */
+  leading?: ReactNode;
   trailing?: ReactNode;
   /** When set the row is pressable and shows a chevron. */
   onPress?: () => void;
   accessibilityHint?: string;
 }
 
-export function ListItem({ title, subtitle, leadingIcon, trailing, onPress, accessibilityHint }: ListItemProps) {
+export function ListItem({ title, subtitle, leadingIcon, leading, trailing, onPress, accessibilityHint }: ListItemProps) {
   const label = subtitle ? `${title}, ${subtitle}` : title;
   const content = (
     <>
-      {leadingIcon ? (
-        <View style={styles.lead}><Icon name={leadingIcon} color={colors.primary} /></View>
+      {leading || leadingIcon ? (
+        <View style={styles.lead}>{leading ?? (leadingIcon ? <Icon name={leadingIcon} size={sizes.icon} color={colors.emptyIconInk} /> : null)}</View>
       ) : null}
       <View style={styles.text}>
-        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="bodyStrong" numberOfLines={2}>{title}</Text>
         {subtitle ? <Text variant="caption" tone="muted">{subtitle}</Text> : null}
       </View>
       {trailing}
@@ -47,7 +49,7 @@ export function ListItem({ title, subtitle, leadingIcon, trailing, onPress, acce
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: sizes.touch + spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2 },
-  lead: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.lavender, alignItems: 'center', justifyContent: 'center' },
+  row: { minHeight: sizes.touch + 4, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.md, paddingVertical: 10 },
+  lead: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.emptyIconBg, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: spacing.xxs },
 });

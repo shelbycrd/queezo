@@ -38,7 +38,7 @@ The mobile app reuses the same `auth_sessions` rows, token generator, SHA-256 di
 - CSRF is skipped only for a request whose session was authenticated from a Bearer header. A Bearer token is never ambient browser state, so it is not a CSRF vector. Cookie sessions keep the CSRF token and Fetch Metadata checks, and Origin is still validated whenever present.
 - A request that carries both a session cookie and a Bearer header is rejected with 400 before either credential is evaluated. Unknown, expired, revoked, suspended and malformed tokens return 401.
 - Logout deletes only the presented session. Password change deletes every session for the account, so web and mobile sessions all end. Neither sets or clears a cookie for a Bearer caller.
-- The token is accepted only from the header, never from a URL or query string, and is not logged. WebSocket authentication for mobile is not implemented yet.
+- The token is accepted only from the header, never from a URL or query string, and is not logged. Room and notification sockets use short-lived, single-use, scoped tickets obtained with the Bearer header; see [06 · Socket authentication](06-multiplayer-study-rooms.md#socket-authentication-browsers-and-native-apps).
 
 See [mobile development networking](../MOBILE_DEV_NETWORKING.md) for the HTTPS tunnel setup.
 
