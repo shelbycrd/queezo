@@ -29,23 +29,23 @@ so changes appear on the other client after a refetch. Per-device data stays per
 | Bottom tabs: Home, Flashcards, Tools, Social, Profile | sidebar navigation | `app/(app)/(tabs)/_layout.tsx` | ✅ | |
 | Greeting by local time (morning, afternoon, evening) with name | `services/home.js` | `features/home/logic.ts` | ✅ | |
 | Queezo logo and user avatar | `DashboardView`, `profiles.js` | `Logo`, `Avatar` (same `/assets/profile/*.svg`) | ✅ | |
-| Study streak, active-today message, 7-day strip (Asia/Manila days) | `DashboardView` | Home | ✅ L | |
+| Study streak, active-today message, 7-day strip (Asia/Manila days) | `DashboardView` | Home streak indicator → Study Streak sheet | ✅ L | |
 | Deck and flashcard counts | `/api/dashboard` | Home | ✅ L | |
 | Today's classes with Mon–Sat chips, Now / Up Next, next-class line | `HomeSchedule.vue` | Home + `ScheduleDayList` | ✅ U | |
 | Upcoming deadlines (first 4 active) and overdue/soon/in-progress counts | `HomeDeadlines.vue` | Home | ✅ L | |
 | Home deadline mini calendar | `HomeDeadlines.vue` | Calendar lives in Deadline Tracker only | ⚠️ | |
-| In-app deadline reminders with dismiss (60 s polling) | `DeadlineNotifications.vue` | Home "Reminders" card | ✅ L | |
+| In-app deadline reminders with dismiss (60 s polling) | `DeadlineNotifications.vue` | Home bell → Notifications sheet | ✅ L | |
 | Quick-access shortcuts | sidebar | Home shortcut grid | ✅ | |
 | Running Pomodoro banner | top bar timer | Home and Tools | ✅ | |
-| Explore Public Decks search (top 5, then Social → Decks) | `DashboardView` | `HomeExplore` | ✅ L | |
+| Public Decks on Home (four newest tiles; search on Decks → Public Decks) | `DashboardView` | `HomeExplore` | ✅ L | |
 | Friends widget: online first, profile, Study together | `HomeFriends.vue` | `HomeFriends` | ✅ L | |
 | Tools launcher | sidebar | `(tabs)/tools.tsx` | ✅ | |
-| Social tab: Friends, Rooms, Decks, People; badge for invitations + requests | Friends drawer, People, Rooms | `(tabs)/social.tsx` | ✅ | |
-| Room invitation card on Home and app-wide invite prompt | `RoomInvitations.vue` | `HomeInvitations`, `InvitePrompt` | ✅ L | |
+| Social tab: friends, requests sheet, Add Friend sheet, Find Friends, Study Rooms entry; badge for invitations + requests | Friends drawer, People, Rooms | `(tabs)/social.tsx`, `find-friends`, `study-rooms` | ✅ | |
+| Room invitation card on Home and app-wide invite prompt | `RoomInvitations.vue` | Home bell → Notifications sheet, `InvitePrompt` | ✅ L | |
 | Profile: identity, bio, interests, joined date, share link | `ProfileView` | `ProfileView` (own and others) | ✅ L | |
 | Profile editing and achievements (see Phase 5 sections) | `ProfileEditor`, `ProfileAchievements` | `profile-edit.tsx`, `achievements.tsx` | ✅ L | |
-| Personal data export (JSON and per-table CSV) | `ExportData.vue` | Profile, via share sheet | ✅ L | |
-| Sign out with confirmation; revoke-failed notice | account menu | Profile | ✅ | |
+| Personal data export (JSON and per-table CSV) | `ExportData.vue` | Settings hub (Home gear, Profile ⋯), via share sheet | ✅ L | |
+| Sign out with confirmation; revoke-failed notice | account menu | Settings hub | ✅ | |
 | Global search (decks, my decks, users) with recent visits | `GlobalSearch.vue`, `/api/search` | `search.tsx` (Home and Profile) | ✅ U | |
 | Changelog menu and keyboard-shortcuts dialog | top bar | — | ⚠️ desktop-only browser UI; not reproduced | |
 
@@ -145,7 +145,7 @@ so changes appear on the other client after a refetch. Per-device data stays per
 | Totals: overdue, due soon, in progress | `/deadlines/summary` | stat grid | ✅ L | |
 | Urgency badges (Overdue, Due Today, Due Soon, Upcoming) | `deadlines.js` | `DeadlineRow` | ✅ U | |
 | Pagination (25 per page) | `DeadlinesView.vue` | Previous / Next | ✅ | |
-| Open a deadline from a reminder | `?deadline=` route | Home reminder → editor | ✅ | |
+| Open a deadline from a reminder | `?deadline=` route | Notifications sheet → editor | ✅ | |
 | Phone notifications for deadline reminders | — (website is in-app only) | local notifications mirroring each deadline's reminder settings, reconciled on launch, foreground and data changes; ≤ 48 scheduled | ✅ U (not device-tested) | |
 | Unsaved-changes prompt when closing the editor | `DeadlineEditor.vue` | `useUnsavedChanges` (also card and class editors) | ✅ (not device-tested) | |
 
@@ -171,20 +171,20 @@ so changes appear on the other client after a refetch. Per-device data stays per
 
 | Feature | Website source | Mobile | Status | Device |
 | --- | --- | --- | --- | --- |
-| Send a request by username (or a pasted profile link) | `FriendsDrawer.vue` | Social → Friends | ✅ L | |
-| Accept / decline incoming; list outgoing | `FriendsDrawer.vue` | Social → Friends, profile buttons | ✅ L | |
+| Send a request by username (or a pasted profile link) | `FriendsDrawer.vue` | Social → Add Friend sheet | ✅ L | |
+| Accept / decline incoming; list outgoing | `FriendsDrawer.vue` | Social → Requests sheet, profile buttons | ✅ L | |
 | Cancel an outgoing request | — (no API or website control) | — | ❌ not an existing feature | |
 | Friends list with online dots, search, remove (confirm) | `FriendsDrawer.vue`, `HomeFriends.vue` | Social → Friends | ✅ L | |
 | Friendship state on profiles (add / sent / accept / remove) | `ProfileView.vue` | `ProfileView` | ✅ L | |
 | Presence heartbeat every 45 s, on foreground and on network return; none in background | `FriendsDrawer.vue` (visibility-based) | `SocialProvider` | ✅ L | |
-| People search (public profiles only) | `PeopleView.vue` | Social → People | ✅ L | |
+| People search (public profiles only) | `PeopleView.vue` | Social → Find Friends | ✅ L | |
 | Throttles: 20 requests per window, 1 per pair per window | backend | shown as messages | ✅ L | |
 
 ## Community and shared decks (Phase 5)
 
 | Feature | Website source | Mobile | Status | Device |
 | --- | --- | --- | --- | --- |
-| Newest public decks and title search (20 results) | `/community/decks` | Social → Decks, Home | ✅ L | |
+| Newest public decks and title search (20 results) | `/community/decks` | Decks → Public Decks, Home | ✅ L | |
 | Shared deck view (cards; no owner or IDs) | `SharedView.vue` | `shared/[token].tsx` | ✅ L | |
 | Copy into my decks (private copy; deck, copy and photo limits) | `SharedView.vue` | `shared/[token].tsx` | ✅ L | |
 | Study a shared deck: Classic practice (local, optional timer) | `SharedStudyView.vue`, `shared-practice.js` | `shared-practice/[token].tsx` | ✅ U | |
@@ -198,8 +198,8 @@ so changes appear on the other client after a refetch. Per-device data stays per
 | Feature | Website source | Mobile | Status | Device |
 | --- | --- | --- | --- | --- |
 | Create a room by inviting a friend (friends list, Home or a profile) | `HomeFriends.vue` | `inviteToRoom` | ✅ L | |
-| Invitations: live list, accept/decline, prompt on arrival | `RoomInvitations.vue` | `SocialProvider`, Social → Rooms, `InvitePrompt` | ✅ L | |
-| Rejoin with a room code (members only, throttled misses) | `RoomEntry.vue` | Social → Rooms | ✅ L | |
+| Invitations: live list, accept/decline, prompt on arrival | `RoomInvitations.vue` | `SocialProvider`, Study Rooms, Home notifications, `InvitePrompt` | ✅ L | |
+| Rejoin with a room code (members only, throttled misses) | `RoomEntry.vue` | Study Rooms | ✅ L | |
 | Lobby: participants and connected / ready / spectating states, readiness count | `RoomView.vue` | `room/[id].tsx` | ✅ L U | |
 | Host settings: deck (own + public), mode, 10–120 seconds, revision check; guests notified | `RoomView.vue` | `room/[id].tsx` | ✅ L | |
 | Ready toggle (connected non-host players) and host Start with blocker reasons | `RoomView.vue` | `room/[id].tsx` | ✅ L U | |

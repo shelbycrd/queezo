@@ -20,3 +20,6 @@ export { Chip, ChipRow, DayStrip, OptionSheet, ProgressBar, SectionTitle, Segmen
 export { QueezoIcon, type QueezoIconName } from './QueezoIcon';
 export { AchievementBadge } from './AchievementBadge';
 export { Avatar, MonthCalendar, TimeField } from './Pickers';
+export { PageHeader, TextAction } from './PageHeader';
+export { Fab } from './Fab';
+export { DeckThumb, DeckTile, deckPastel } from './DeckCard';

@@ -1,15 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { describeError } from '../../api/errors';
 import { useApi } from '../../api/hooks';
 import {
-  AchievementBadge, Avatar, Badge, BottomSheet, Button, Card, Chip, ChipRow, ConfirmDialog, EmptyState, ErrorState, ListItem, Notice,
-  SectionTitle, SelectField, SkeletonList, Text, TextInput, useToast,
+  AchievementBadge, Avatar, Badge, BottomSheet, Button, Card, ConfirmDialog, DeckThumb, EmptyState, ErrorState, IconButton, ListItem, Notice,
+  OptionSheet, SectionTitle, SelectField, SkeletonList, Text, TextAction, TextInput, useToast,
 } from '../../components';
 import { colors, fonts, radius, spacing } from '../../theme';
+import { useDecks } from '../decks/api';
+import { plural } from '../flashcards/logic';
 import {
-  REPORT_LIMIT, REPORT_REASONS, VISIBILITY, sortedAchievements, useProfile, useProfileDecks, useSocialWrites,
+  REPORT_LIMIT, REPORT_REASONS, sortedAchievements, useFriends, useProfile, useProfileDecks, useSocialWrites,
   type DeckSort, type Profile, type ReportReason,
 } from './api';
 
@@ -17,18 +19,30 @@ const SORTS: { value: DeckSort; label: string }[] = [
   { value: 'newest', label: 'Newest' }, { value: 'oldest', label: 'Oldest' }, { value: 'alphabetical', label: 'A–Z' },
 ];
 const REASON_OPTIONS = (Object.keys(REPORT_REASONS) as ReportReason[]).map((value) => ({ value, label: REPORT_REASONS[value] }));
+const PREVIEW_MEDALS = 4;
 
-/** A profile as the website's ProfileView shows it. `username` null means the signed-in user. */
+/**
+ * A profile as the website's ProfileView shows it, in phone sections: header with the overlapping avatar,
+ * actions, stats (your own profile), About, Achievements, featured and public decks.
+ * `username` null means the signed-in user. Visitors keep every friendship action and Report.
+ */
 export function ProfileView({ username }: { username: string | null }) {
   const router = useRouter();
   const toast = useToast();
   const { api } = useApi();
   const profile = useProfile(username);
   const writes = useSocialWrites();
+  const own = profile.data?.is_owner === true;
+  const myDecks = useDecks();
+  const myFriends = useFriends();
+  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [applied, setApplied] = useState('');
   const [sort, setSort] = useState<DeckSort>('newest');
+  const [sorting, setSorting] = useState(false);
   const [page, setPage] = useState(1);
+  const [allMedals, setAllMedals] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [confirmUnfriend, setConfirmUnfriend] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState<ReportReason>('inappropriate_bio');
@@ -44,6 +58,8 @@ export function ProfileView({ username }: { username: string | null }) {
   const p: Profile = profile.data;
   const link = `${api.baseUrl}/u/${encodeURIComponent(p.username)}`;
   const achievements = sortedAchievements(p.achievements);
+  const earned = achievements.filter((item) => item.unlocked).length;
+  const medals = allMedals ? achievements : achievements.slice(0, PREVIEW_MEDALS);
 
   async function changeFriendship(action: 'add' | 'accept' | 'decline' | 'remove') {
     try {
@@ -76,65 +92,68 @@ export function ProfileView({ username }: { username: string | null }) {
   }
 
   const busy = writes.requestFriend.isPending || writes.respondFriend.isPending || writes.unfriend.isPending;
+  const share = () => void Share.share({ message: link, url: link });
+
+  // One main action per relationship; the rest sit in the ⋯ menu.
+  const mainAction = own ? (
+    <Button label="Edit profile" size="small" icon="create-outline" onPress={() => router.push('/profile-edit')} />
+  ) : p.friendship === 'none' ? (
+    <Button label="Add friend" size="small" icon="person-add-outline" loading={busy} onPress={() => void changeFriendship('add')} />
+  ) : p.friendship === 'outgoing' ? (
+    <Button label="Request sent" size="small" icon="time-outline" variant="secondary" disabled onPress={() => undefined} />
+  ) : p.friendship === 'incoming' ? (
+    <Button label="Accept request" size="small" icon="checkmark" loading={busy} onPress={() => void changeFriendship('accept')} />
+  ) : (
+    <Button label="Study together" size="small" icon="people-outline" loading={writes.inviteToRoom.isPending} onPress={() => void studyTogether()} />
+  );
 
   return (
     <View style={{ gap: spacing.md }}>
-      <Card>
-        <View style={styles.identity}>
-          <View>
-            <Avatar baseUrl={api.baseUrl} avatar={p.avatar} size={68} />
+      <Card padded={false} style={styles.header}>
+        {/* The website's profile card corner: a soft #f2f7ff circle behind the top edge. */}
+        <View style={styles.banner}><View style={styles.bannerCircle} /><View style={styles.bannerCircleSmall} /></View>
+        <View style={styles.headerBody}>
+          <View style={styles.avatarRing}>
+            <Avatar baseUrl={api.baseUrl} avatar={p.avatar} size={84} />
             {p.friendship === 'friends' && typeof p.online === 'boolean' ? (
               <View accessibilityLabel={p.online ? 'Online' : 'Offline'} style={[styles.dot, { backgroundColor: p.online ? colors.successText : colors.lineStrong }]} />
             ) : null}
           </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-            <Text variant="title" accessibilityRole="header" style={styles.name}>{p.display_name}</Text>
-            <Text variant="caption" style={{ color: colors.secondaryInk }}>@{p.username}</Text>
-            <Text variant="caption" tone="muted">Joined {new Date(p.joined_at).toLocaleDateString()}</Text>
+          <Text variant="title" accessibilityRole="header" style={styles.name}>{p.display_name}</Text>
+          <Text variant="caption" style={styles.username}>@{p.username}</Text>
+          <View style={styles.actions}>
+            <View style={{ flex: 1 }}>{mainAction}</View>
+            <IconButton outlined icon="share-outline" label="Share profile" onPress={share} />
+            <IconButton outlined icon="ellipsis-horizontal" label={own ? 'Settings' : 'More actions'} onPress={() => (own ? router.push('/settings-hub') : setMenu(true))} />
           </View>
-        </View>
-        {p.bio ? <Text>{p.bio}</Text> : p.is_owner ? <Text variant="caption" tone="muted">Add a short bio so friends know what you study.</Text> : null}
-        {p.interest_tags.length ? <View style={styles.wrap}>{p.interest_tags.map((tag) => <Badge key={tag} label={tag} tone="info" />)}</View> : null}
-        {p.is_owner && p.visibility ? <Text variant="caption" tone="muted">{VISIBILITY[p.visibility]}</Text> : null}
-
-        {p.is_owner ? (
-          <View style={styles.wrap}>
-            <Button label="Edit profile" size="small" icon="create-outline" variant="primary" fullWidth={false} onPress={() => router.push('/profile-edit')} />
-            <Button label="Account" size="small" icon="settings-outline" variant="secondary" fullWidth={false} onPress={() => router.push('/account')} />
-          </View>
-        ) : (
-          <View style={styles.wrap}>
-            {p.friendship === 'none' ? <Button label="Add friend" size="small" icon="person-add-outline" fullWidth={false} loading={busy} onPress={() => void changeFriendship('add')} /> : null}
-            {p.friendship === 'outgoing' ? <Button label="Request sent" size="small" icon="time-outline" variant="secondary" fullWidth={false} disabled onPress={() => undefined} /> : null}
-            {p.friendship === 'incoming' ? (
-              <>
-                <Button label="Accept request" size="small" icon="checkmark" fullWidth={false} loading={busy} onPress={() => void changeFriendship('accept')} />
-                <Button label="Decline" size="small" variant="secondary" fullWidth={false} disabled={busy} onPress={() => void changeFriendship('decline')} />
-              </>
-            ) : null}
-            {p.friendship === 'friends' ? (
-              <>
-                <Button label="Study together" size="small" icon="people-outline" fullWidth={false} loading={writes.inviteToRoom.isPending} onPress={() => void studyTogether()} />
-                <Button label="Remove friend" size="small" variant="destructive" fullWidth={false} disabled={busy} onPress={() => setConfirmUnfriend(true)} />
-              </>
-            ) : null}
-          </View>
-        )}
-        <View style={styles.wrap}>
-          <Button label="Share profile" size="small" icon="share-outline" variant="secondary" fullWidth={false} onPress={() => void Share.share({ message: link, url: link })} />
-          {!p.is_owner ? <Button label="Report" size="small" icon="flag-outline" variant="secondary" fullWidth={false} onPress={() => { setReportError(null); setReporting(true); }} /> : null}
         </View>
       </Card>
 
-      {p.is_owner || achievements.length ? (
+      {own ? (
+        <View style={styles.stats}>
+          <Stat label="Decks" value={myDecks.data?.length} onPress={() => router.push('/flashcards')} />
+          <Stat label="Friends" value={myFriends.data?.friends.length} onPress={() => router.push('/social')} />
+          <Stat label="Badges" value={earned} onPress={() => router.push('/achievements')} />
+        </View>
+      ) : null}
+
+      <Card>
+        <SectionTitle title="About" action={own ? <TextAction label="Edit" accessibilityLabel="Edit about" onPress={() => router.push('/profile-edit')} /> : undefined} />
+        {p.bio ? <Text style={{ fontSize: 14.5 }}>{p.bio}</Text> : own ? <Text variant="caption" tone="muted">Add a short bio so friends know what you study.</Text> : null}
+        {p.interest_tags.length ? <View style={styles.wrap}>{p.interest_tags.map((tag) => <Badge key={tag} label={tag} tone="info" />)}</View> : null}
+        <Text variant="caption" tone="muted">Joined {new Date(p.joined_at).toLocaleDateString()}</Text>
+      </Card>
+
+      {own || achievements.length ? (
         <Card>
-          <SectionTitle title="Achievements" action={p.is_owner ? <Button label="Details" variant="secondary" size="small" fullWidth={false} onPress={() => router.push('/achievements')} /> : undefined} />
-          {p.is_owner ? (
-            <Text variant="caption" tone="muted">{achievements.filter((item) => item.unlocked).length} of {achievements.length} earned</Text>
-          ) : null}
+          <SectionTitle title={own ? `Achievements (${earned}/${achievements.length})` : 'Achievements'} action={own ? (
+            <TextAction label="View all" accessibilityLabel="View all achievements" onPress={() => router.push('/achievements')} />
+          ) : achievements.length > PREVIEW_MEDALS ? (
+            <TextAction label={allMedals ? 'Show less' : 'View all'} onPress={() => setAllMedals(!allMedals)} />
+          ) : undefined} />
           {/* The website's achievement medallions (AchievementBadge.vue), muted with a lock until earned. */}
           <View style={styles.medals}>
-            {achievements.map((item) => (
+            {medals.map((item) => (
               <View key={item.key} style={styles.medal} accessible accessibilityLabel={`${item.name}, ${item.unlocked ? 'earned' : 'locked'}`}>
                 <AchievementBadge name={item.key} unlocked={item.unlocked} />
                 <Text variant="small" numberOfLines={2} style={{ textAlign: 'center', color: item.unlocked ? colors.achievementInk : '#7b8ea6' }}>{item.name}</Text>
@@ -146,24 +165,28 @@ export function ProfileView({ username }: { username: string | null }) {
 
       {p.featured_deck ? (
         <Card padded={false}>
-          <View style={{ paddingHorizontal: spacing.md, paddingTop: 12 }}><Text variant="heading" style={{ fontSize: 16.5 }}>Featured deck</Text></View>
-          <ListItem leadingIcon="star-outline" title={p.featured_deck.title} subtitle={`${p.featured_deck.card_count} cards`}
+          <ListItem leading={<DeckThumb colorKey={p.featured_deck.share_token} size={36} />} title={p.featured_deck.title} subtitle={`Featured · ${plural(p.featured_deck.card_count, 'card')}`}
             onPress={() => router.push({ pathname: '/shared/[token]', params: { token: p.featured_deck!.share_token } })} />
         </Card>
       ) : null}
 
-      <SectionTitle title="Public Decks" />
-      <TextInput label="Search decks" hideLabel value={query} onChangeText={setQuery} returnKeyType="search" placeholder="Search this profile’s decks…"
-        onSubmitEditing={() => { setApplied(query); setPage(1); }} />
-      <ChipRow>
-        {SORTS.map((item) => <Chip key={item.value} label={item.label} selected={sort === item.value} onPress={() => { setSort(item.value); setPage(1); }} />)}
-      </ChipRow>
+      <SectionTitle title="Public Decks" action={(
+        <View style={styles.inline}>
+          <IconButton icon={searching ? 'close' : 'search-outline'} label={searching ? 'Close deck search' : 'Search decks'}
+            onPress={() => { if (searching) { setQuery(''); setApplied(''); setPage(1); } setSearching(!searching); }} />
+          <IconButton icon="swap-vertical" label={`Sort decks, ${SORTS.find((item) => item.value === sort)?.label}`} onPress={() => setSorting(true)} />
+        </View>
+      )} />
+      {searching ? (
+        <TextInput label="Search decks" hideLabel value={query} onChangeText={setQuery} autoFocus returnKeyType="search" placeholder="Search this profile’s decks…"
+          onSubmitEditing={() => { setApplied(query); setPage(1); }} />
+      ) : null}
       {decks.isPending ? <SkeletonList rows={2} label="Loading decks" /> : decks.isError ? (
         <ErrorState message={describeError(decks.error)} onRetry={() => void decks.refetch()} />
       ) : decks.data.items.length ? (
         <Card padded={false}>
           {decks.data.items.map((deck) => (
-            <ListItem key={deck.share_token} leadingIcon="albums-outline" title={deck.title} subtitle={`${deck.card_count} cards`}
+            <ListItem key={deck.share_token} leading={<DeckThumb colorKey={deck.share_token} size={36} />} title={deck.title} subtitle={plural(deck.card_count, 'card')}
               onPress={() => router.push({ pathname: '/shared/[token]', params: { token: deck.share_token } })} />
           ))}
         </Card>
@@ -172,12 +195,18 @@ export function ProfileView({ username }: { username: string | null }) {
       )}
       {decks.data && (page > 1 || decks.data.has_more) ? (
         <View style={styles.pager}>
-          <Button label="Previous" variant="secondary" fullWidth={false} disabled={page === 1} onPress={() => setPage(page - 1)} />
+          <Button label="Previous" variant="secondary" size="small" fullWidth={false} disabled={page === 1} onPress={() => setPage(page - 1)} />
           <Text variant="caption" tone="muted">Page {page}</Text>
-          <Button label="Next" variant="secondary" fullWidth={false} disabled={!decks.data.has_more} onPress={() => setPage(page + 1)} />
+          <Button label="Next" variant="secondary" size="small" fullWidth={false} disabled={!decks.data.has_more} onPress={() => setPage(page + 1)} />
         </View>
       ) : null}
 
+      <OptionSheet visible={sorting} title="Sort decks" options={SORTS} value={sort} onSelect={(value) => { setSort(value); setPage(1); setSorting(false); }} onClose={() => setSorting(false)} />
+      <BottomSheet visible={menu} onClose={() => setMenu(false)} title={p.display_name}>
+        {p.friendship === 'incoming' ? <Button label="Decline request" variant="secondary" disabled={busy} onPress={() => { setMenu(false); void changeFriendship('decline'); }} /> : null}
+        {p.friendship === 'friends' ? <Button label="Remove friend" variant="destructive" disabled={busy} onPress={() => { setMenu(false); setConfirmUnfriend(true); }} /> : null}
+        <Button label="Report profile" icon="flag-outline" variant="secondary" onPress={() => { setMenu(false); setReportError(null); setReporting(true); }} />
+      </BottomSheet>
       <ConfirmDialog visible={confirmUnfriend} destructive loading={writes.unfriend.isPending} title={`Remove ${p.display_name}?`}
         message="You can send a new friend request later." confirmLabel="Remove friend"
         onConfirm={() => void changeFriendship('remove')} onCancel={() => setConfirmUnfriend(false)} />
@@ -192,13 +221,34 @@ export function ProfileView({ username }: { username: string | null }) {
   );
 }
 
+function Stat({ label, value, onPress }: { label: string; value: number | undefined; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value ?? 'loading'}`} onPress={onPress}
+      style={({ pressed }) => [styles.stat, pressed && { backgroundColor: colors.surfaceMuted }]}>
+      <Text variant="heading" style={styles.statValue}>{value ?? '–'}</Text>
+      <Text variant="caption" tone="muted" numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  header: { overflow: 'hidden' },
+  banner: { height: 74, backgroundColor: '#eaf2ff', overflow: 'hidden' },
+  bannerCircle: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: '#f2f7ff', right: -50, top: -110 },
+  bannerCircleSmall: { position: 'absolute', width: 90, height: 90, borderRadius: 45, borderWidth: 1, borderColor: '#ffffff', left: -20, top: 20, opacity: 0.7 },
+  headerBody: { alignItems: 'center', paddingHorizontal: spacing.md, paddingBottom: spacing.md, marginTop: -46, gap: 2 },
+  avatarRing: { padding: 4, borderRadius: radius.pill, backgroundColor: colors.surface },
   // Website .profile-identity h1: weight 600, #537dce, wraps instead of truncating.
-  name: { fontFamily: fonts.semibold, color: '#537dce', letterSpacing: -0.4 },
+  name: { fontFamily: fonts.semibold, color: '#537dce', letterSpacing: -0.4, textAlign: 'center', marginTop: 4 },
+  username: { color: colors.muted, textAlign: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', marginTop: 10 },
+  stats: { flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.panelBorder },
+  statValue: { color: colors.streak, fontSize: 19, lineHeight: 24 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  medals: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  medal: { width: 76, alignItems: 'center', gap: 4 },
-  dot: { position: 'absolute', right: 2, bottom: 2, width: 16, height: 16, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.surface },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  medals: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
+  medal: { width: '25%', paddingHorizontal: 2, alignItems: 'center', gap: 4 },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dot: { position: 'absolute', right: 6, bottom: 6, width: 18, height: 18, borderRadius: radius.pill, borderWidth: 3, borderColor: colors.surface },
 });

@@ -9,7 +9,7 @@ import { colors, fittedLabelSize, fonts } from '../../../src/theme';
 
 const TABS: { name: string; title: string; icon: QueezoIconName | 'avatar' }[] = [
   { name: 'index', title: 'Home', icon: 'home' },
-  { name: 'flashcards', title: 'Flashcards', icon: 'flashcards' },
+  { name: 'flashcards', title: 'Decks', icon: 'flashcards' },
   { name: 'tools', title: 'Tools', icon: 'tools' },
   { name: 'social', title: 'Social', icon: 'friends' },
   { name: 'profile', title: 'Profile', icon: 'avatar' },
@@ -56,8 +56,8 @@ export default function TabsLayout() {
           name={tab.name}
           options={{
             title: tab.title,
-            // Home and Flashcards draw their own website-style page headings.
-            headerShown: tab.name !== 'index' && tab.name !== 'flashcards',
+            // Every tab draws its own compact page header (PageHeader) with its actions.
+            headerShown: false,
             tabBarAccessibilityLabel: tab.name === 'social' && socialBadge ? `${tab.title}, ${socialBadge} waiting` : tab.title,
             tabBarBadge: tab.name === 'social' && socialBadge ? socialBadge : undefined,
             tabBarIcon: ({ focused, color }) => {

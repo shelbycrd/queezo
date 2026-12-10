@@ -45,6 +45,9 @@ export default function AppLayout() {
         <Stack.Screen name="room/[id]" options={{ title: 'Study Room', gestureEnabled: false }} />
         <Stack.Screen name="settings" options={{ title: 'Sounds & notifications' }} />
         <Stack.Screen name="search" options={{ title: 'Search' }} />
+        <Stack.Screen name="settings-hub" options={{ title: 'Settings' }} />
+        <Stack.Screen name="study-rooms" options={{ title: 'Study Rooms' }} />
+        <Stack.Screen name="find-friends" options={{ title: 'Find Friends' }} />
         <Stack.Screen name="showcase" options={{ title: 'Showcase' }} />
       </Stack>
       <InvitePrompt />
