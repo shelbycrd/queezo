@@ -78,7 +78,7 @@ def create(body: InviteInput, request: Request, tasks: BackgroundTasks, user: Us
     code = db.get(StudyRoom, room_id).code
     tasks.add_task(notify_invitation_changes, request.app.state.room_engine, (user.id, recipient))
     if push.enabled():  # Off by default: nothing extra is scheduled.
-        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient, user.display_name, room_id, code)
+        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient)
     return {'id': room_id, 'code': code}
 
 
@@ -150,7 +150,7 @@ def invite(room_id: UUID, body: InviteInput, request: Request, tasks: Background
     recipient = rooms.invite(db, room, user.id, body.username)
     tasks.add_task(notify_invitation_changes, request.app.state.room_engine, (recipient,))
     if push.enabled():
-        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient, user.display_name, room.id, room.code)
+        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient)
 
 
 @router.patch('/{room_id}/settings', status_code=204)

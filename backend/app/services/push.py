@@ -1,7 +1,7 @@
 """Remote push notifications for app sessions through the Expo Push Service (room invitations only).
 
-Off unless ``EXPO_PUSH_ENABLED=true``: sending contacts exp.host with the recipient's device token, the
-sender's display name and the room code, so operators opt in. ``EXPO_ACCESS_TOKEN`` is sent when set
+Off unless ``EXPO_PUSH_ENABLED=true``: sending contacts exp.host with the recipient's device token and
+a generic invitation alert, so operators opt in. ``EXPO_ACCESS_TOKEN`` is sent when set
 (required only if "enhanced push security" is enabled for the Expo project). Tokens are never logged.
 
 Delivery is best effort and runs after the write commits (FastAPI background task). Tokens that Expo
@@ -49,7 +49,7 @@ async def post_messages(messages):
         return response.json().get('data', [])
 
 
-async def notify_room_invite(factory, recipient_id, sender_name, room_id, code):
+async def notify_room_invite(factory, recipient_id):
     if not enabled():
         return
     with factory() as db:
@@ -60,8 +60,8 @@ async def notify_room_invite(factory, recipient_id, sender_name, room_id, code):
     for start in range(0, len(tokens), BATCH):
         batch = tokens[start:start + BATCH]
         messages = [{
-            'to': token, 'title': 'Study room invitation', 'body': f'{sender_name} invited you to study together.',
-            'data': {'type': 'room_invite', 'room_id': room_id, 'code': code, 'url': f'queezo://room/{room_id}'},
+            'to': token, 'title': 'Study room invitation', 'body': 'Open Queezo to check your invitations.',
+            'data': {'type': 'room_invite'},
             'sound': 'default', 'priority': 'high', 'channelId': 'room-invites',
         } for token in batch]
         try:

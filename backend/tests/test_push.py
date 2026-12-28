@@ -59,9 +59,11 @@ def test_invitations_push_to_the_recipient_only_and_drop_unregistered_tokens(ano
     monkeypatch.setenv('EXPO_PUSH_ENABLED', 'true')
     assert alice_web.post(path + '/invite', json={'username': 'bob'}).status_code == 204
     assert sorted(message['to'] for message in sent) == sorted([TOKEN, stale])  # Both of bob's devices, not carol's.
-    room_id = path.rsplit('/', 1)[1]
-    assert sent[0]['data'] == {'type': 'room_invite', 'room_id': room_id, 'code': sent[0]['data']['code'], 'url': f'queezo://room/{room_id}'}
-    assert 'alice' in sent[0]['body'] and sent[0]['channelId'] == 'room-invites'
+    for message in sent:
+        assert message['data'] == {'type': 'room_invite'}
+        assert message['title'] == 'Study room invitation'
+        assert message['body'] == 'Open Queezo to check your invitations.'
+        assert message['channelId'] == 'room-invites'
     # The token Expo reported as DeviceNotRegistered was removed; the others stay.
     assert sorted(tokens(anonymous_client)) == sorted([(TOKEN, 'ios'), ('ExponentPushToken[carol_device_tokenxxx]', 'ios')])
 

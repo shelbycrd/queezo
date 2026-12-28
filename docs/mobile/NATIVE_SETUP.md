@@ -82,7 +82,7 @@ Steps, all **External** except the last two:
 5. **App**: Profile → Sounds & notifications → allow notifications. The invitations line shows whether
    registration succeeded or why it is unavailable (no project ID, simulator, Expo Go on Android, denied).
 
-**Privacy:** sending a push shares the device token, the sender's display name and the room code with Expo.
+**Privacy:** sending a push shares the device token and a generic invitation alert with Expo.
 That is why push is off by default on the server.
 
 ## 3. Universal Links (iOS) and App Links (Android)
