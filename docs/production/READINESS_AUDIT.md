@@ -1,5 +1,10 @@
 # Queezo production readiness audit
 
+The Phase 9 [deployment runbook](DEPLOY.md) adds the direct HTTPS gateway, secure-cookie defaults,
+separate service readiness checks, and an external smoke checklist. The [phase report](../mobile/PHASE_9.md)
+records staging simulations and the remaining host, device and credential checks. The findings and
+historical verification below document the earlier reviews.
+
 **Review date:** 2026-11-22 (Asia/Manila) · **Baseline:** `main` at `a513c25` · **Recommendation: Hold public launch.**
 
 The checkout has useful security foundations: owner-scoped queries, Argon2id, hashed session tokens, session-bound CSRF protection, private-by-default decks, and regression coverage for several access boundaries. The blockers are the missing production ingress and restore controls, shared SQLite write contention, unbounded storage and inference workloads, and missing operational safeguards. No Critical issue was confirmed. This source and disposable-runtime review does not establish the security of a deployed environment.

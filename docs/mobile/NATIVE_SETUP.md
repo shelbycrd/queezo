@@ -68,7 +68,7 @@ CLI so its config evaluation can read the value). Use an HTTPS origin reachable 
 For an internal standalone APK build, run `eas build -p android --profile preview` after the owner
 configures EAS and signing. Preview runs with the bundled JS and does not need Metro or Expo Go.
 
-For an unsigned-to-production local rehearsal, use a disposable checkout with Node,
+For a local rehearsal with debug signing, use a disposable checkout with Node,
 Java and the Android SDK tools. Android SDK/NDK and Build Tools versions come from the
 installed React Native/Expo Gradle projects. This checkout's React Native 0.88.2 uses Android
 platform 37.0, Build Tools 37.0.0 and NDK 27.1.12297006. Use the generated Gradle wrapper.
