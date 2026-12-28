@@ -222,8 +222,8 @@ so changes appear on the other client after a refetch. Per-device data stays per
 | Pomodoro completion notification (backgrounded or closed), no duplicates, no extra activity credit | `PomodoroProvider` + `notifications/plan.ts` (one identifier per account) | ✅ U | |
 | Deadline reminder notifications, reconciled; cancelled for completed/deleted; other accounts' cleared | `DeviceProvider` + `plan.ts` (`reconcile`) | ✅ U | |
 | Room invitation push (closed or backgrounded app) | backend `push_tokens` + Expo Push; app registers per session | ✅ backend tested; ⛔ needs EAS project, FCM and APNs credentials | |
-| Push token removed on logout, password change, expiry, account switch and `DeviceNotRegistered` | backend cascade + app unregisters before sign-out | ✅ (backend tests) | |
-| Notification taps open the right screen (cold start and running) | `notificationPath` + response listener | ✅ U | |
+| Push token lifecycle | Server revocation cascades, expired sessions are excluded, successful registration moves the token, invalid tokens are pruned | ⚠️ Offline logout can leave generic alerts active | |
+| Notification taps | User-scoped timer/deadline identifiers and current Study Rooms inbox, including legacy pushes | ✅ U routing only, device taps pending | |
 | Permission denied / undetermined handled | Settings screen with "Allow" and "Open system settings" | ✅ | |
 | Study sounds, chat pop, timer click, completion chime | `feedback.ts` (expo-audio, respects the silent switch) | ✅ | |
 | Haptics for answers, locks, timer and saves; own switch | `feedback.ts` (expo-haptics) | ✅ | |
@@ -260,9 +260,11 @@ so changes appear on the other client after a refetch. Per-device data stays per
 | Deadline List/Calendar choice | Device | AsyncStorage per account |
 | GWA inputs | Not stored | Not stored |
 
-## Resume notes for the next session
+## Phases 7 and 8
 
-- Phase 6 (native notifications, push, sounds, haptics, deep links, search, editor prompts, locale, photo
-  formats) is implemented; Ollama, Multiple-Choice and rooms were verified live. Nothing is device-verified.
-- Next: device checks from `MOBILE_PHASE_6_REPORT.md`; external setup in `docs/mobile/NATIVE_SETUP.md`
-  (EAS project, FCM/APNs, link domain); then Phase 7 UI/UX.
+See [mobile review and verification](PHASE_7_8.md). The compact Home, Decks, Tools, Social and Profile
+tabs remain in place. Shared controls, safe areas, modal scrolling, reminders and room recovery have
+cloud coverage. Physical-device sign-off is open. Phase 6 live Ollama results are historical.
+
+Next, follow [native setup](NATIVE_SETUP.md) for development builds and run the device matrix in the
+phase report before distribution.
