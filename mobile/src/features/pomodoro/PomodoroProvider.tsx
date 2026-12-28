@@ -49,9 +49,9 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
 
   /** Keep exactly one scheduled notification, matching the running interval (or none). */
   const reschedule = useCallback(async () => {
-    await native.cancel(pomodoroId(userId));
+    if (!alive.current) return;
     const planned = allowRef.current ? planPomodoro(state.current, userId) : null;
-    if (planned) await native.schedule(planned).catch(() => {});
+    await native.syncTimer(pomodoroId(userId), planned).catch(() => {});
   }, [userId]);
 
   const save = useCallback(async () => {
@@ -73,6 +73,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
       try { if (!event || !skipOnCompletion) action(state.current); } catch (error) { failure = error; }
       // Commit a completed interval even if the following user action is invalid.
       await save();
+      if (!alive.current) return;
       setRevision((value) => value + 1);
       setNow(Date.now());
       if (event && state.current.totalPomodoros > previousPomodoros) {

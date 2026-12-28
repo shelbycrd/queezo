@@ -33,6 +33,7 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [permission, setPermission] = useState<native.PermissionState>('undetermined');
   const [pushStatus, setPushStatus] = useState('Not registered yet.');
+  const pushRevision = useRef(0);
   const handled = useRef(new Set<string>());
 
   // Every active deadline (paged by 100) plus the account's default reminder offsets.
@@ -52,7 +53,8 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
     void native.permission().then((state) => { if (!cancelled) setPermission(state); });
     return () => {
       cancelled = true;
-      void native.clearAll();
+      pushRevision.current++;
+      void native.clearAll().catch(() => {});
       release();
     };
   }, [userId]);
@@ -84,31 +86,41 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
   // Push token for room invitations: register when allowed, unregister when switched off.
   const syncPush = useCallback(async () => {
     if (!ready) return;
+    const revision = ++pushRevision.current;
     if (!preferences.inviteNotifications || permission !== 'granted') {
       setPushStatus(preferences.inviteNotifications ? 'Allow notifications to receive invitations while Queezo is closed.' : 'Off for this device.');
-      await api.delete('/api/push/token').catch(() => {});
+      try {
+        await api.delete('/api/push/token');
+      } catch {
+        if (revision === pushRevision.current) setPushStatus('Could not unregister. Alerts may continue until Queezo reconnects.');
+      }
       return;
     }
     const result = await native.pushToken();
+    if (revision !== pushRevision.current) return;
     if ('unavailable' in result) { setPushStatus(result.unavailable); return; }
     try {
       await api.put('/api/push/token', { token: result.token, platform: Platform.OS === 'ios' ? 'ios' : 'android' });
-      setPushStatus('On: invitations arrive even when Queezo is closed.');
+      if (revision === pushRevision.current) setPushStatus('On: invitations arrive even when Queezo is closed.');
     } catch {
-      setPushStatus('Registration failed. It will be retried when Queezo opens again.');
+      if (revision === pushRevision.current) setPushStatus('Registration failed. It will be retried when Queezo opens again.');
     }
   }, [ready, preferences.inviteNotifications, permission, api]);
   useEffect(() => { void syncPush(); }, [syncPush]);
 
   useEffect(() => {
+    let active = true;
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
-      void native.permission().then(setPermission); // The user may have changed it in system settings.
+      void native.permission().then((current) => {
+        if (!active) return;
+        if (current === permission) void syncPush();
+        else setPermission(current); // The effect registers using the new permission.
+      });
       void deadlines.refetch();
-      void syncPush();
     });
-    return () => subscription.remove();
-  }, [deadlines, syncPush]);
+    return () => { active = false; subscription.remove(); };
+  }, [deadlines, permission, syncPush]);
 
   // Notification taps, including the one that cold-started the app.
   useEffect(() => {

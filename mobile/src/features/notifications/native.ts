@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { notificationQueue } from './queue';
 import { reconcile, type Planned } from './plan';
 
 /**
@@ -55,7 +56,9 @@ export async function requestPermission(): Promise<PermissionState> {
   } catch { return 'denied'; }
 }
 
-export async function schedule(item: Planned) {
+const enqueue = notificationQueue();
+
+async function schedule(item: Planned) {
   await Notifications.scheduleNotificationAsync({
     identifier: item.identifier,
     content: { title: item.title, body: item.body, data: { url: item.url, date: item.date }, sound: 'default' },
@@ -63,7 +66,7 @@ export async function schedule(item: Planned) {
   });
 }
 
-export async function cancel(identifier: string) {
+async function cancel(identifier: string) {
   try { await Notifications.cancelScheduledNotificationAsync(identifier); } catch { /* Already gone. */ }
 }
 
@@ -76,18 +79,28 @@ async function scheduled() {
 }
 
 /** Make this device's deadline reminders match `wanted`, and clear anything left by another account. */
-export async function syncDeadlines(wanted: Planned[], userId: number) {
-  const { cancel: stale, schedule: missing } = reconcile(await scheduled(), wanted, userId);
-  await Promise.all(stale.map(cancel));
-  for (const item of missing) await schedule(item);
+export function syncDeadlines(wanted: Planned[], userId: number) {
+  return enqueue(async () => {
+    const { cancel: stale, schedule: missing } = reconcile(await scheduled(), wanted, userId);
+    await Promise.all(stale.map(cancel));
+    for (const item of missing) await schedule(item);
+  });
 }
 
-/** Sign-out: nothing of this account may fire later on a shared device. */
-export async function clearAll() {
-  try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    await Notifications.dismissAllNotificationsAsync();
-  } catch { /* Not available (e.g. tests). */ }
+export function syncTimer(identifier: string, planned: Planned | null) {
+  return enqueue(async () => {
+    await cancel(identifier);
+    if (planned && planned.date > Date.now()) await schedule(planned);
+  });
+}
+
+export function clearAll() {
+  return enqueue(async () => {
+    await Promise.allSettled([
+      Notifications.cancelAllScheduledNotificationsAsync(),
+      Notifications.dismissAllNotificationsAsync(),
+    ]);
+  });
 }
 
 /** The Expo push token, or a reason it is unavailable. Never logged. */
