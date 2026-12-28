@@ -85,6 +85,7 @@ export function createLiveSocket<T>(options: LiveSocketOptions<T>) {
   const setStatus = (next: LiveStatus) => { state = next; onStatus(next); };
   const clearRetry = () => { if (timer !== null) { clearTimer(timer); timer = null; } };
   function drop() {
+    openedAt = null;
     const current = socket;
     socket = null;
     if (current) {
@@ -113,13 +114,21 @@ export function createLiveSocket<T>(options: LiveSocketOptions<T>) {
       return;
     }
     if (mine !== generation || stopped || (state as LiveStatus) === 'paused') return; // May change while awaiting.
-    const live = createSocket(socketUrl(baseUrl, path, raw), origin);
+    let live: SocketLike;
+    try {
+      live = createSocket(socketUrl(baseUrl, path, raw), origin);
+    } catch {
+      schedule();
+      return;
+    }
     socket = live;
     live.onopen = () => { openedAt = now(); };
     live.onmessage = (event) => {
       if (socket !== live) return;
-      if (state !== 'live') setStatus('live');
-      try { onSnapshot(JSON.parse(String(event.data)) as T); } catch { /* Ignore malformed frames. */ }
+      let snapshot: T;
+      try { snapshot = JSON.parse(String(event.data)) as T; } catch { return; }
+      onSnapshot(snapshot);
+      if (socket === live && state !== 'live') setStatus('live');
     };
     live.onerror = () => { /* onclose follows and decides. */ };
     live.onclose = (event) => {
@@ -127,7 +136,8 @@ export function createLiveSocket<T>(options: LiveSocketOptions<T>) {
       socket = null;
       if (openedAt !== null && now() - openedAt >= STABLE_MS) attempt = 0; // A stable link resets the backoff.
       openedAt = null;
-      void Promise.resolve(onClosed(event?.code)).then((decision) => {
+      setStatus('connecting');
+      void Promise.resolve().then(() => onClosed(event?.code)).catch(() => 'retry').then((decision) => {
         if (mine !== generation) return;
         if (decision === 'stop') stop();
         else schedule();
@@ -144,10 +154,11 @@ export function createLiveSocket<T>(options: LiveSocketOptions<T>) {
   return {
     /** Start or resume (foreground). Reconnects at once with a fresh ticket. */
     resume() {
-      if (stopped) return;
+      if (stopped || (state !== 'paused' && state !== 'waiting')) return;
       clearRetry();
-      if (state === 'paused' || state === 'waiting') setStatus('connecting');
-      if (!socket) { generation++; attempt = 0; void connect(); }
+      attempt = 0;
+      setStatus('connecting');
+      void connect();
     },
     /** App went to the background: close and stop retrying until `resume`. */
     pause() {
