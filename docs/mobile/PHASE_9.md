@@ -30,3 +30,23 @@ Study Rooms snapshot over WSS. A separate server booted a recovered copy, retain
 | Android / iOS release JavaScript exports | Both passed, 4,048,990 and 4,056,469 byte Hermes bundles |
 | App Links and Firebase config | Build introspection passed with a fixture; preview rejects plain HTTP |
 
+## Android preview artifact
+
+The cloud built a standalone ARM64 release APK with Gradle 9.4.1, JDK 21, Android SDK 37.0 and
+NDK 27.1.12297006. ZIP integrity, the APK Signature Scheme v2 debug signature, package
+`app.queezo.mobile` version 0.1.0 (1), target SDK 36, the launchable activity and the embedded
+Hermes bundle were verified. The APK is 37,359,330 bytes.
+
+SHA-256 `8edb43568992cdb319d4e503fc2123bf86b959fe3c69699c9dbd01baf1531938`
+
+The build embeds `https://queezo.example.invalid` for packaging verification. Rebuild for an
+accessible staging origin before signing in. The cloud had no connected Android device or emulator,
+so installation and launch remain device checks.
+
+## External release checks
+
+A selected 24/7 host, public DNS, trusted certificate and monitored off-host backup destination
+are still required. Test first on isolated staging before using existing Queezo data. Android device
+QA needs an installable build pointed at that staging origin, tester devices and the signing
+certificate fingerprint for App Links. Real push needs a configured EAS project and Firebase
+credentials. iOS distribution, APNs and the Apple association check follow separately.
