@@ -268,3 +268,8 @@ cloud coverage. Physical-device sign-off is open. Phase 6 live Ollama results ar
 
 Next, follow [native setup](NATIVE_SETUP.md) for development builds and run the device matrix in the
 phase report before distribution.
+
+## Phase 9 release readiness
+
+The [Phase 9 report](PHASE_9.md) records production gateway rehearsal, Android-first build checks
+and remaining device verification.
