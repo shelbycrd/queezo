@@ -1,7 +1,10 @@
 from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.orm import Session
 
+from app.database import get_db
 from app.errors import validation_error
+from app.health import database_readiness
 from app.gwa.schemas import CalculationInput, CalculationSummary
 from app.gwa.service import calculate
 from app.auth.dependencies import require_user
@@ -25,6 +28,11 @@ app.add_middleware(PrivateResponseHeaders)
 @app.get("/api/gwa/health", tags=["Health"])
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/gwa/ready", tags=["Health"])
+def ready(db: Session = Depends(get_db)):
+    return database_readiness(db)
 
 
 @app.post("/api/gwa/calculate", response_model=CalculationSummary, tags=["GWA"])
