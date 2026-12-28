@@ -5,6 +5,7 @@ from time import monotonic
 from typing import Literal
 from uuid import UUID
 
+from anyio import CancelScope
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, text
@@ -330,16 +331,19 @@ async def live_notifications(socket: WebSocket):
                     return
             finally:
                 waiter.cancel()
-                await asyncio.gather(waiter, return_exceptions=True)
+                with CancelScope(shield=True):
+                    await asyncio.gather(waiter, return_exceptions=True)
     except (WebSocketDisconnect, OSError):
         pass
     finally:
-        if receiver:
-            receiver.cancel()
-            await asyncio.gather(receiver, return_exceptions=True)
+        # Release the connection slot even if the ASGI task is cancelled during teardown.
         subscribers.discard(changed)
         if not subscribers:
             connections.pop(user_id, None)
+        if receiver:
+            receiver.cancel()
+            with CancelScope(shield=True):
+                await asyncio.gather(receiver, return_exceptions=True)
 
 
 @router.websocket('/{room_id}/live')

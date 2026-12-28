@@ -84,8 +84,11 @@ def test_notification_socket_accepts_a_ticket_once_and_never_the_session_token(a
     untrusted = {'origin': 'https://invalid.example'}
     assert rejected(anonymous_client, f'{NOTIFICATIONS}?ticket={ticket(bob_app)}', untrusted) == 1008
     trusted = {'origin': 'http://testserver'}
-    with anonymous_client.websocket_connect(f'{NOTIFICATIONS}?ticket={ticket(bob_app)}', headers=trusted) as live:
-        assert live.receive_json()['invites']
+    # More foreground cycles than the simultaneous per-user limit must still work.
+    for _ in range(5):
+        with anonymous_client.websocket_connect(f'{NOTIFICATIONS}?ticket={ticket(bob_app)}', headers=trusted) as live:
+            assert live.receive_json()['invites']
+        assert not app.state.room_engine.notification_subscribers
 
 
 def test_room_ticket_is_scoped_to_its_room_and_marks_the_member_connected(anonymous_client):
