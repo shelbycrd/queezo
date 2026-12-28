@@ -42,3 +42,6 @@ yarn-error.*
 
 # Local environment (the .env.example file is tracked)
 .env
+
+# Local Firebase Android config (use GOOGLE_SERVICES_JSON to reference a file).
+google-services.json

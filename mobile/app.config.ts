@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { parseApiOrigin } from './api-origin';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
@@ -13,20 +15,44 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 export default ({ config }: ConfigContext): ExpoConfig => {
   const domain = process.env.QUEEZO_LINK_DOMAIN?.trim().toLowerCase();
   const projectId = process.env.EAS_PROJECT_ID?.trim();
-  const validDomain = domain && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) ? domain : undefined;
+  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim();
+  const variant = process.env.APP_VARIANT;
+  if (variant === 'preview' || variant === 'production') {
+    parseApiOrigin(process.env.EXPO_PUBLIC_API_URL, false);
+  }
+  if (domain && (domain.length > 253 || !/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(domain))) {
+    throw new Error('QUEEZO_LINK_DOMAIN must be a DNS hostname without a scheme or port.');
+  }
+  if (projectId && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(projectId)) {
+    throw new Error('EAS_PROJECT_ID must be the project UUID.');
+  }
+  if (googleServicesFile) {
+    const applicationId = config.android?.package;
+    let fcm: { client?: Array<{ client_info?: { android_client_info?: { package_name?: string } } }> };
+    try {
+      fcm = JSON.parse(readFileSync(googleServicesFile, 'utf8'));
+    } catch {
+      throw new Error('GOOGLE_SERVICES_JSON must point to a readable Firebase config file.');
+    }
+    if (!Array.isArray(fcm?.client) || !fcm.client.some((client) =>
+      client?.client_info?.android_client_info?.package_name === applicationId)) {
+      throw new Error('The Firebase config must contain the Queezo Android package.');
+    }
+  }
   const paths = ['/shared/', '/u/', '/rooms/'];
   return {
     ...(config as ExpoConfig),
     ios: {
       ...config.ios,
-      ...(validDomain ? { associatedDomains: [`applinks:${validDomain}`] } : {}),
+      ...(domain ? { associatedDomains: [`applinks:${domain}`] } : {}),
     },
     android: {
       ...config.android,
-      ...(validDomain ? {
+      ...(googleServicesFile ? { googleServicesFile } : {}),
+      ...(domain ? {
         intentFilters: [{
           action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'],
-          data: paths.map((pathPrefix) => ({ scheme: 'https', host: validDomain, pathPrefix })),
+          data: paths.map((pathPrefix) => ({ scheme: 'https', host: domain, pathPrefix })),
         }],
       } : {}),
     },
