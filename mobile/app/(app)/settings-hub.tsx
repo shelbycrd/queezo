@@ -40,7 +40,7 @@ export default function SettingsHub() {
     await api.delete('/api/push/token').catch(() => {});
     const { revoked } = await controller.logout();
     // The route guard has already moved to sign-in; this only matters if the screen is still mounted.
-    if (!revoked) setNotice('Signed out here. Queezo could not be reached to end the session on the server.');
+    if (!revoked) setNotice('Signed out here. The server session may still be active. Generic invitation alerts may continue.');
     setConfirming(false);
     setSigningOut(false);
   }

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { describeError } from '../../api/errors';
 import { useApi } from '../../api/hooks';
 import {
@@ -28,6 +28,8 @@ const PREVIEW_MEDALS = 4;
  */
 export function ProfileView({ username }: { username: string | null }) {
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const largeLabels = width < 350 || fontScale > 1.2;
   const toast = useToast();
   const { api } = useApi();
   const profile = useProfile(username);
@@ -154,9 +156,9 @@ export function ProfileView({ username }: { username: string | null }) {
           {/* The website's achievement medallions (AchievementBadge.vue), muted with a lock until earned. */}
           <View style={styles.medals}>
             {medals.map((item) => (
-              <View key={item.key} style={styles.medal} accessible accessibilityLabel={`${item.name}, ${item.unlocked ? 'earned' : 'locked'}`}>
+              <View key={item.key} style={[styles.medal, largeLabels && { width: '50%' }]} accessible accessibilityLabel={`${item.name}, ${item.unlocked ? 'earned' : 'locked'}`}>
                 <AchievementBadge name={item.key} unlocked={item.unlocked} />
-                <Text variant="small" numberOfLines={2} style={{ textAlign: 'center', color: item.unlocked ? colors.achievementInk : '#7b8ea6' }}>{item.name}</Text>
+                <Text variant="small" style={{ textAlign: 'center', color: item.unlocked ? colors.achievementInk : colors.muted }}>{item.name}</Text>
               </View>
             ))}
           </View>

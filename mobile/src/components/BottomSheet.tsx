@@ -16,14 +16,16 @@ export function BottomSheet({ visible, onClose, title, children }: BottomSheetPr
   const insets = useSafeAreaInsets();
   return (
     <RNModal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={[styles.wrap, { paddingLeft: insets.left, paddingRight: insets.right, paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable accessibilityLabel="Close" accessibilityRole="button" style={styles.backdrop} onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]} accessibilityViewIsModal>
           <Pressable accessibilityRole="button" accessibilityLabel="Close sheet" onPress={onClose} style={styles.handleHit}>
             <View style={styles.handle} />
           </Pressable>
-          {title ? <Text variant="heading">{title}</Text> : null}
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>{children}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+            {title ? <Text variant="heading">{title}</Text> : null}
+            {children}
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </RNModal>

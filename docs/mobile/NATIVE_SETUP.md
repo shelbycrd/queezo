@@ -64,8 +64,8 @@ set it as an EAS environment variable or in `mobile/.env` before building.
 ## 2. Remote push for room invitations
 
 How it works: the app registers its Expo push token with `PUT /api/push/token` (app sessions only). The
-token is stored against that session and removed on logout, password change or session expiry (cascade),
-and when the device signs in to another account. On an invitation the backend sends one message per token
+server removes the token when the session is deleted and excludes expired sessions from delivery.
+Registering the same device token under another session moves it. Switching accounts alone does not. On an invitation the backend sends one message per token
 through the Expo Push Service and deletes tokens Expo reports as `DeviceNotRegistered`.
 
 Steps, all **External** except the last two:
@@ -82,8 +82,10 @@ Steps, all **External** except the last two:
 5. **App**: Profile → Sounds & notifications → allow notifications. The invitations line shows whether
    registration succeeded or why it is unavailable (no project ID, simulator, Expo Go on Android, denied).
 
-**Privacy:** sending a push shares the device token, the sender's display name and the room code with Expo.
-That is why push is off by default on the server.
+**Privacy:** sending a push shares the device token and a generic invitation alert with Expo.
+The payload omits identity, room ID, code and URL. A tap opens the current account’s Study Rooms list.
+Offline sign-out clears local credentials but cannot guarantee server revocation. A generic alert can still
+arrive until the session expires, is revoked, or the token moves. Push remains off by default.
 
 ## 3. Universal Links (iOS) and App Links (Android)
 

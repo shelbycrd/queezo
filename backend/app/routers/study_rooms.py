@@ -5,6 +5,7 @@ from time import monotonic
 from typing import Literal
 from uuid import UUID
 
+from anyio import CancelScope
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, text
@@ -78,7 +79,7 @@ def create(body: InviteInput, request: Request, tasks: BackgroundTasks, user: Us
     code = db.get(StudyRoom, room_id).code
     tasks.add_task(notify_invitation_changes, request.app.state.room_engine, (user.id, recipient))
     if push.enabled():  # Off by default: nothing extra is scheduled.
-        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient, user.display_name, room_id, code)
+        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient)
     return {'id': room_id, 'code': code}
 
 
@@ -150,7 +151,7 @@ def invite(room_id: UUID, body: InviteInput, request: Request, tasks: Background
     recipient = rooms.invite(db, room, user.id, body.username)
     tasks.add_task(notify_invitation_changes, request.app.state.room_engine, (recipient,))
     if push.enabled():
-        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient, user.display_name, room.id, room.code)
+        tasks.add_task(push.notify_room_invite, request.app.state.room_engine.factory, recipient)
 
 
 @router.patch('/{room_id}/settings', status_code=204)
@@ -330,16 +331,19 @@ async def live_notifications(socket: WebSocket):
                     return
             finally:
                 waiter.cancel()
-                await asyncio.gather(waiter, return_exceptions=True)
+                with CancelScope(shield=True):
+                    await asyncio.gather(waiter, return_exceptions=True)
     except (WebSocketDisconnect, OSError):
         pass
     finally:
-        if receiver:
-            receiver.cancel()
-            await asyncio.gather(receiver, return_exceptions=True)
+        # Release the connection slot even if the ASGI task is cancelled during teardown.
         subscribers.discard(changed)
         if not subscribers:
             connections.pop(user_id, None)
+        if receiver:
+            receiver.cancel()
+            with CancelScope(shield=True):
+                await asyncio.gather(receiver, return_exceptions=True)
 
 
 @router.websocket('/{room_id}/live')

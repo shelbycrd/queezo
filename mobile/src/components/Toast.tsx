@@ -53,7 +53,7 @@ function ToastView({ toast, onDone }: { toast: ToastState; onDone: (id: number) 
   }, [opacity, onDone, toast.id]);
   const t = toneStyle[toast.tone];
   return (
-    <Animated.View pointerEvents="none" style={[styles.host, { top: insets.top + spacing.sm, opacity }]}>
+    <Animated.View pointerEvents="none" style={[styles.host, { top: insets.top + spacing.sm, left: insets.left + spacing.md, right: insets.right + spacing.md, opacity }]}>
       <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, { backgroundColor: t.bg, borderColor: t.line }]}>
         <Icon name={t.icon} color={t.fg} />
         <Text variant="bodyStrong" style={{ color: t.fg, flex: 1 }}>{toast.message}</Text>
@@ -63,6 +63,6 @@ function ToastView({ toast, onDone }: { toast: ToastState; onDone: (id: number) 
 }
 
 const styles = StyleSheet.create({
-  host: { position: 'absolute', left: spacing.md, right: spacing.md, alignItems: 'center' },
+  host: { position: 'absolute', alignItems: 'center' },
   toast: { width: '100%', maxWidth: sizes.maxContentWidth, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, ...shadows.raised },
 });

@@ -22,7 +22,6 @@ export function ScreenContainer({ children, scroll = true, centered, edges = ['t
       contentContainerStyle={[styles.scroll, centered && styles.centered]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-      automaticallyAdjustKeyboardInsets
       showsVerticalScrollIndicator={false}
       refreshControl={refreshControl}
     >

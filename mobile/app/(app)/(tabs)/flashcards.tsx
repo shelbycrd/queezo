@@ -36,7 +36,7 @@ export default function Decks() {
   const [sorting, setSorting] = useState(false);
 
   const decks = useDecks();
-  const community = useCommunityDecks(tab === 'public' ? applied : '');
+  const community = useCommunityDecks(applied, tab === 'public');
 
   function switchTab(next: Tab) {
     setTab(next);
@@ -141,8 +141,9 @@ function PublicDecks({ community, applied, onClearSearch }: { community: ReturnT
   for (let index = 0; index < items.length; index += 2) rows.push(items.slice(index, index + 2));
   return (
     <>
-      {community.isPending ? <SkeletonList rows={4} label="Loading public decks" /> : community.isError ? (
-        <ErrorState message={describeError(community.error)} onRetry={() => void community.refetch()} />
+      {community.isError && community.data ? <Notice message={describeError(community.error)} /> : null}
+      {community.isPending ? <SkeletonList rows={4} label="Loading public decks" /> : community.isError && !community.data ? (
+        <ErrorState message={describeError(community.error)} onRetry={() => void community.refetch()} retrying={community.isRefetching} />
       ) : items.length ? (
         <View style={{ gap: 10 }} accessibilityLabel={applied ? `Public decks matching ${applied}` : 'Newest public decks'}>
           {rows.map((row) => (

@@ -84,12 +84,14 @@ export function reconcile(existing: { identifier: string; date: number | null }[
   return { cancel, schedule: wanted.filter((item) => !keep.has(item.identifier)) };
 }
 
-/** Accept only in-app destinations from notification data (never arbitrary URLs). */
-export function notificationPath(data: unknown): string | null {
+/** Remote invitations open the signed-in inbox, even for legacy pushes containing a room URL. */
+export function notificationPath(data: unknown, identifier: string, userId: number): string | null {
   if (!data || typeof data !== 'object') return null;
-  const value = (data as Record<string, unknown>);
-  if (value.type === 'room_invite' && typeof value.room_id === 'string' && /^[0-9a-f-]{36}$/i.test(value.room_id)) return `/room/${value.room_id}`;
-  const url = typeof value.url === 'string' ? value.url : '';
-  const match = /^queezo:\/\/(pomodoro|deadlines|deadline-editor\?id=\d{1,12}|room\/[0-9a-f-]{36})$/i.exec(url);
-  return match ? `/${match[1]}` : null;
+  const { type, url } = data as Record<string, unknown>;
+  if (type === 'room_invite') return '/study-rooms';
+  if (identifier === pomodoroId(userId) && url === 'queezo://pomodoro') return '/pomodoro';
+  if (typeof url !== 'string') return null;
+  const match = /^queezo:\/\/deadline-editor\?id=(\d{1,12})$/.exec(url);
+  if (!match || !identifier.startsWith(`${deadlinePrefix(userId)}${match[1]}:`)) return null;
+  return `/deadline-editor?id=${match[1]}`;
 }
