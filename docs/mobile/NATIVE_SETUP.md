@@ -69,7 +69,7 @@ For an internal standalone APK build, run `eas build -p android --profile previe
 configures EAS and signing. Preview runs with the bundled JS and does not need Metro or Expo Go.
 
 For a local rehearsal with debug signing, use a disposable checkout with Node,
-Java and the Android SDK tools. Android SDK/NDK and Build Tools versions come from the
+Java and the Android SDK tools. Set `ANDROID_HOME` to the SDK directory. Android SDK/NDK and Build Tools versions come from the
 installed React Native/Expo Gradle projects. This checkout's React Native 0.88.2 uses Android
 platform 37.0, Build Tools 37.0.0 and NDK 27.1.12297006. Use the generated Gradle wrapper.
 
@@ -82,10 +82,10 @@ npx expo prebuild --platform android --no-install
 (cd android && ./gradlew :app:assembleRelease)
 apk=android/app/build/outputs/apk/release/app-release.apk
 unzip -t "$apk"
-apksigner verify --verbose --print-certs "$apk"
-apkanalyzer manifest application-id "$apk"
-adb install "$apk"
-adb shell am start -n app.queezo.mobile/.MainActivity
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$apk"
+"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk"
+"$ANDROID_HOME/platform-tools/adb" install "$apk"
+"$ANDROID_HOME/platform-tools/adb" shell am start -n app.queezo.mobile/.MainActivity
 ```
 
 A clean Expo prebuild uses the generated debug signing configuration for the local release rehearsal.
