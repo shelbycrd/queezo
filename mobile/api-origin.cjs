@@ -1,7 +1,7 @@
-export function parseApiOrigin(raw: string | undefined, allowHttp: boolean): string {
+function parseApiOrigin(raw, allowHttp) {
   const value = (raw ?? '').trim();
   if (!value) throw new Error('EXPO_PUBLIC_API_URL is not set. Copy .env.example to .env and set it.');
-  let url: URL;
+  let url;
   try {
     url = new URL(value);
   } catch {
@@ -15,3 +15,5 @@ export function parseApiOrigin(raw: string | undefined, allowHttp: boolean): str
   if (url.pathname !== '/') throw new Error('EXPO_PUBLIC_API_URL must be an origin without a path.');
   return url.origin;
 }
+
+module.exports = { parseApiOrigin };

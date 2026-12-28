@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { parseApiOrigin } from './api-origin';
+import { parseApiOrigin } from './api-origin.cjs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**

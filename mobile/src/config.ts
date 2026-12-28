@@ -1,4 +1,4 @@
-import { parseApiOrigin } from '../api-origin';
+import { parseApiOrigin } from '../api-origin.cjs';
 
 export function parseApiUrl(raw: string | undefined): string {
   return parseApiOrigin(raw, __DEV__);
