@@ -1,5 +1,6 @@
 log_format queezo_safe '$status $body_bytes_sent $request_time';
 limit_req_zone $binary_remote_addr zone=queezo_clients:1m rate=60r/s;
+ssl_protocols TLSv1.2 TLSv1.3;
 
 map $scheme $queezo_hsts {
     default "";
@@ -30,7 +31,6 @@ server {
     server_name ${QUEEZO_DOMAIN};
     ssl_certificate /etc/queezo/tls/fullchain.pem;
     ssl_certificate_key /etc/queezo/tls/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
     access_log /var/log/nginx/access.log queezo_safe;
     error_log /dev/null crit;
 

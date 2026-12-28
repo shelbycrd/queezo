@@ -15,7 +15,6 @@ services:
       target: production
     environment:
       QUEEZO_DOMAIN: ${QUEEZO_DOMAIN:?Set QUEEZO_DOMAIN}
-      NGINX_ENVSUBST_FILTER: ^QUEEZO_DOMAIN$
     ports: !override
       - "80:80"
       - "443:443"
