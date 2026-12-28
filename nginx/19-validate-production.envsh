@@ -1,0 +1,7 @@
+#!/bin/sh
+# The official image sources this before rendering templates.
+if [ "${#QUEEZO_DOMAIN}" -gt 253 ] || ! printf '%s\n' "$QUEEZO_DOMAIN" |
+    LC_ALL=C grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$'; then
+    printf '%s\n' 'QUEEZO_DOMAIN must be a lowercase DNS hostname' >&2
+    exit 1
+fi

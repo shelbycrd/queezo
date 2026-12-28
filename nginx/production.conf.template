@@ -1,0 +1,67 @@
+log_format queezo_safe '$status $body_bytes_sent $request_time';
+limit_req_zone $binary_remote_addr zone=queezo_clients:1m rate=60r/s;
+
+map $scheme $queezo_hsts {
+    default "";
+    https "max-age=86400";
+}
+
+server {
+    listen 80 default_server;
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    access_log off;
+    error_log /dev/null crit;
+    return 421;
+}
+
+server {
+    listen 80;
+    server_name ${QUEEZO_DOMAIN};
+    access_log off;
+    error_log /dev/null crit;
+    if ($host != ${QUEEZO_DOMAIN}) { return 421; }
+    return 308 https://${QUEEZO_DOMAIN}$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name ${QUEEZO_DOMAIN};
+    ssl_certificate /etc/queezo/tls/fullchain.pem;
+    ssl_certificate_key /etc/queezo/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log /var/log/nginx/access.log queezo_safe;
+    error_log /dev/null crit;
+
+    if ($host != ${QUEEZO_DOMAIN}) { return 421; }
+    if ($http_host = "") { return 421; }
+
+    root /usr/share/nginx/html;
+    index index.html;
+    client_max_body_size 5m;
+    include /etc/nginx/queezo-security-headers.conf;
+    include /etc/nginx/queezo-routes.conf;
+
+    location ~ ^/\.well-known/(assetlinks\.json|apple-app-site-association)$ {
+        root /etc/queezo;
+        default_type application/json;
+        types {}
+        include /etc/nginx/queezo-security-headers.conf;
+        add_header Cache-Control "public, max-age=300";
+        try_files $uri =404;
+    }
+
+    location /.well-known/ { return 404; }
+}
+
+# Docker health probes hit both services without external DNS or certificate trust.
+server {
+    listen 127.0.0.1:8081;
+    server_name _;
+    access_log off;
+    error_log /dev/null crit;
+    location = /api/ready { proxy_pass http://backend:8000; }
+    location = /api/gwa/ready { proxy_pass http://gwa:8000; }
+    location / { return 404; }
+}
