@@ -63,13 +63,19 @@ describe('Deadline notifications', () => {
     expect(result.schedule.map((item) => item.identifier)).toEqual([second.identifier]);
   });
 
-  test('notification taps only open known in-app routes', () => {
-    expect(notificationPath({ type: 'room_invite', room_id: '0d4d8446-efc3-4fc3-9f58-1ad751b77feb' })).toBe('/room/0d4d8446-efc3-4fc3-9f58-1ad751b77feb');
-    expect(notificationPath({ url: 'queezo://deadline-editor?id=12' })).toBe('/deadline-editor?id=12');
-    expect(notificationPath({ url: 'queezo://pomodoro' })).toBe('/pomodoro');
-    expect(notificationPath({ url: 'https://evil.example/x' })).toBeNull();
-    expect(notificationPath({ type: 'room_invite', room_id: '../../etc' })).toBeNull();
-    expect(notificationPath(null)).toBeNull();
+  test('legacy and generic invitations only open the current inbox', () => {
+    expect(notificationPath({ type: 'room_invite', room_id: 'old', url: 'queezo://room/old' }, 'remote', 3)).toBe('/study-rooms');
+    expect(notificationPath({ type: 'room_invite' }, 'remote', 9)).toBe('/study-rooms');
+    expect(notificationPath({ url: 'https://evil.example/x' }, 'remote', 9)).toBeNull();
+  });
+
+  test('local taps must match both the signed-in user and the scheduled item', () => {
+    const data = { url: 'queezo://deadline-editor?id=12' };
+    expect(notificationPath(data, deadlineId(9, 12, 0), 9)).toBe('/deadline-editor?id=12');
+    expect(notificationPath(data, deadlineId(90, 12, 0), 9)).toBeNull();
+    expect(notificationPath(data, deadlineId(9, 123, 0), 9)).toBeNull();
+    expect(notificationPath({ url: 'queezo://pomodoro' }, pomodoroId(9), 9)).toBe('/pomodoro');
+    expect(notificationPath({ url: 'queezo://pomodoro' }, pomodoroId(3), 9)).toBeNull();
   });
 });
 

@@ -112,18 +112,21 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
 
   // Notification taps, including the one that cold-started the app.
   useEffect(() => {
+    let active = true;
     const open = (response: Notifications.NotificationResponse | null) => {
-      if (!response) return;
+      if (!active || !response) return;
       const key = response.notification.request.identifier + ':' + response.notification.date;
       if (handled.current.has(key)) return;
       handled.current.add(key);
-      const path = notificationPath(response.notification.request.content.data);
+      const { identifier, content } = response.notification.request;
+      const path = notificationPath(content.data, identifier, userId);
+      Notifications.clearLastNotificationResponse();
       if (path) router.push(path as never);
     };
     void Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
-    return () => subscription.remove();
-  }, [router]);
+    return () => { active = false; subscription.remove(); };
+  }, [router, userId]);
 
   const value = useMemo<DeviceApi>(() => ({ preferences, setPreference, permission, askPermission, pushStatus, ready }),
     [preferences, setPreference, permission, askPermission, pushStatus, ready]);
