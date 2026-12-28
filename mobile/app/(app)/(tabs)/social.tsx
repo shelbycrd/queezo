@@ -118,7 +118,7 @@ export default function Social() {
         onPress={() => router.push('/study-rooms')} style={({ pressed }) => [styles.rooms, pressed && { backgroundColor: colors.surfaceMuted }]}>
         <View style={styles.roomsIcon}><Icon name="people-outline" size={20} color={colors.emptyIconInk} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="bodyStrong" numberOfLines={1}>Study Rooms</Text>
+          <Text variant="bodyStrong">Study Rooms</Text>
           <Text variant="caption" tone="muted" numberOfLines={1}>
             {invites ? `${invites} invitation${invites === 1 ? '' : 's'} waiting` : openRooms ? `${openRooms} open room${openRooms === 1 ? '' : 's'}` : 'Study together with friends'}
           </Text>
@@ -179,6 +179,6 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', right: -1, bottom: -1, width: 12, height: 12, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.surface },
   rooms: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.panelBorder },
   roomsIcon: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.emptyIconBg, alignItems: 'center', justifyContent: 'center' },
-  count: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: colors.dangerText, alignItems: 'center', justifyContent: 'center' },
+  count: { minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: colors.dangerText, alignItems: 'center', justifyContent: 'center' },
   countText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: colors.onPrimary },
 });

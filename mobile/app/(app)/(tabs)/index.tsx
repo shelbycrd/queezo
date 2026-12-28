@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { describeError } from '../../../src/api/errors';
 import { keys, useApi } from '../../../src/api/hooks';
 import { useUser } from '../../../src/auth/AuthProvider';
@@ -40,7 +41,8 @@ export default function Home() {
   const now = useNow();
   const window = useWindowDimensions();
   // Five equal tiles inside 16px gutters with 6px gaps; the label size keeps every label on one line.
-  const tileInner = (Math.min(window.width, sizes.maxContentWidth) - 32 - 4 * 6) / 5 - 4;
+  const insets = useSafeAreaInsets();
+  const tileInner = (Math.min(window.width - insets.left - insets.right - 32, sizes.maxContentWidth) - 4 * 6) / 5 - 4;
   const shortcutLabel = fittedLabelSize(tileInner, window.fontScale, 11.5);
   const [notifying, setNotifying] = useState(false);
   const [streakOpen, setStreakOpen] = useState(false);
@@ -101,7 +103,7 @@ export default function Home() {
         <Text variant="display" style={styles.greeting}>{greeting(now)}, {user.display_name || user.username}!</Text>
         {typeof streak === 'number' ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`${streak} day study streak`} accessibilityHint="Shows this week’s study activity"
-            hitSlop={6} onPress={() => setStreakOpen(true)} style={({ pressed }) => [styles.streak, pressed && { backgroundColor: colors.lavender }]}>
+            hitSlop={8} onPress={() => setStreakOpen(true)} style={({ pressed }) => [styles.streak, pressed && { backgroundColor: colors.lavender }]}>
             <Icon name="flame-outline" size={15} color={colors.streak} />
             <Text variant="label" style={{ color: colors.streak }}>{streak}</Text>
           </Pressable>
@@ -211,7 +213,7 @@ const styles = StyleSheet.create({
   // .home-greeting: wraps instead of truncating.
   greeting: { flex: 1, color: colors.greeting, fontSize: 23, lineHeight: 29, letterSpacing: -0.6 },
   // Compact streak indicator in the website's streak blue; opens the full week view.
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.buttonBorder },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 32, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.buttonBorder },
   streakNumber: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 38, color: colors.streak, letterSpacing: -0.5 },
   streakUnit: { fontFamily: fonts.semibold, fontSize: 13.5, letterSpacing: 0, color: colors.streak },
   week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },

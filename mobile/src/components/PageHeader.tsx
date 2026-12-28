@@ -11,7 +11,7 @@ export function PageHeader({ title, leading, actions }: { title?: string; leadin
   return (
     <View style={styles.row}>
       <View style={styles.lead}>
-        {leading ?? (title ? <Text variant="title" accessibilityRole="header" numberOfLines={1} style={styles.title}>{title}</Text> : null)}
+        {leading ?? (title ? <Text variant="title" accessibilityRole="header" style={styles.title}>{title}</Text> : null)}
       </View>
       {actions ? <View style={styles.actions}>{actions}</View> : null}
     </View>

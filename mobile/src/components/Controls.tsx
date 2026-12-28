@@ -20,13 +20,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             key={option.value}
             accessibilityRole="radio"
             accessibilityLabel={option.label}
-            accessibilityState={{ selected, disabled: !!disabled }}
+            accessibilityState={{ checked: selected, selected, disabled: !!disabled }}
             disabled={disabled}
             onPress={() => !selected && onChange(option.value)}
             hitSlop={{ top: 6, bottom: 6 }}
             style={[styles.segment, selected && styles.segmentOn]}
           >
-            <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.3} style={{ color: selected ? colors.segmentedActive : colors.segmentedInk, textAlign: 'center', fontSize: 12 }}>{option.label}</Text>
+            <Text variant="label" maxFontSizeMultiplier={1.6} style={{ color: selected ? colors.segmentedActive : colors.segmentedInk, textAlign: 'center', fontSize: 12 }}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -48,14 +48,14 @@ export function Chip({ label, selected, onPress, icon, accent, disabled, accessi
       hitSlop={8}
       style={({ pressed }) => [
         styles.chip,
-        selected && { backgroundColor: '#6b97e0', borderColor: '#6b97e0' },
+        selected && { backgroundColor: colors.primaryPressed, borderColor: colors.primaryPressed },
         accent && !selected ? { borderColor: accent } : null,
         pressed && !selected && { backgroundColor: colors.lavender },
         disabled && { opacity: 0.5 },
       ]}
     >
-      {icon ? <Icon name={icon} size={14} color={selected ? colors.onPrimary : '#6980a6'} /> : null}
-      <Text variant="label" style={{ color: selected ? colors.onPrimary : '#6980a6', fontSize: 12.5 }}>{label}</Text>
+      {icon ? <Icon name={icon} size={14} color={selected ? colors.onPrimary : colors.secondaryInk} /> : null}
+      <Text variant="label" style={{ color: selected ? colors.onPrimary : colors.secondaryInk, fontSize: 12.5 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -123,7 +123,7 @@ export function OptionSheet<T extends string>({ visible, title, options, value, 
           <Pressable
             key={option.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ checked: selected, selected }}
             accessibilityLabel={option.label}
             onPress={() => onSelect(option.value)}
             style={({ pressed }) => [styles.option, pressed && { backgroundColor: colors.lavender }]}
@@ -150,12 +150,12 @@ export function DayStrip<T extends string | number>({ days, value, today, onChan
             key={String(day.key)}
             accessibilityRole="radio"
             accessibilityLabel={`${day.long}${day.key === today ? ' (today)' : ''}`}
-            accessibilityState={{ selected }}
+            accessibilityState={{ checked: selected, selected }}
             onPress={() => onChange(day.key)}
             hitSlop={{ top: 6, bottom: 6 }}
             style={[styles.stripDay, selected && styles.stripDayOn]}
           >
-            <Text variant="label" numberOfLines={1} style={{ fontSize: 12.5, color: selected ? colors.segmentedActive : colors.segmentedInk }}>{day.short}</Text>
+            <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} style={{ fontSize: 12.5, color: selected ? colors.segmentedActive : colors.segmentedInk }}>{day.short}</Text>
             {day.key === today ? <View style={styles.todayDot} /> : null}
           </Pressable>
         );
@@ -213,16 +213,16 @@ export function ToggleRow({ label, hint, value, onChange, disabled }: { label: s
 const styles = StyleSheet.create({
   // Website segmented control (schedule.css): #e9f0f9 track radius 12, 32px buttons radius 9, white active.
   segmented: { flexDirection: 'row', backgroundColor: colors.segmentedBg, borderRadius: radius.sm, padding: 3, gap: 2 },
-  segment: { flex: 1, minHeight: 32, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  segment: { flex: 1, minHeight: 42, paddingVertical: 4, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   segmentOn: { backgroundColor: colors.surface, shadowColor: '#5c789c', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 6, elevation: 1 },
   // Website .day-chip: radius 14, #d6e2f5 border, .78rem bold.
   chip: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 30, paddingHorizontal: 10, paddingVertical: 4,
+    flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 36, paddingHorizontal: 10, paddingVertical: 4,
     borderRadius: 14, borderWidth: 1, borderColor: '#d6e2f5', backgroundColor: colors.surface,
   },
-  chipRow: { gap: 6, paddingVertical: spacing.xxs },
+  chipRow: { gap: 6, paddingVertical: 6 },
   strip: { flexDirection: 'row', gap: 4, backgroundColor: colors.stripBg, borderRadius: 16, padding: 5 },
-  stripDay: { flex: 1, minHeight: 32, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  stripDay: { flex: 1, minHeight: 38, paddingVertical: 6, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   stripDayOn: { backgroundColor: colors.surface, shadowColor: '#5c789c', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 6, elevation: 1 },
   todayDot: { position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2, backgroundColor: '#6b97e0' },
   track: { height: 6, borderRadius: radius.pill, backgroundColor: colors.progressTrack, overflow: 'hidden' },

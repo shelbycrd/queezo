@@ -30,8 +30,8 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   // Labels follow the system text size up to 1.3x (applied here, so the library does not scale past what fits).
-  const labelSize = fittedLabelSize((window.width - 12) / 5 - 15, window.fontScale) * Math.min(Math.max(window.fontScale, 1), 1.3);
-  const barStyle = [styles.bar, { height: 70 + insets.bottom, paddingBottom: insets.bottom + 5 }];
+  const labelSize = fittedLabelSize((window.width - insets.left - insets.right - 12) / 5 - 15, window.fontScale) * Math.min(Math.max(window.fontScale, 1), 1.3);
+  const barStyle = [styles.bar, { paddingLeft: insets.left + 6, paddingRight: insets.right + 6, height: 70 + insets.bottom, paddingBottom: insets.bottom + 5 }];
   return (
     <Tabs
       screenOptions={{
@@ -42,6 +42,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.onPrimary,
         tabBarInactiveTintColor: '#5d6d87',
         tabBarActiveBackgroundColor: colors.primary,
+        tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: labelSize, lineHeight: Math.ceil(labelSize * 1.3) },
         tabBarAllowFontScaling: false,
         tabBarItemStyle: styles.item,
@@ -79,7 +80,7 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  bar: { backgroundColor: colors.surface, borderTopColor: '#e2ebfb', paddingHorizontal: 6, paddingTop: 6 },
+  bar: { backgroundColor: colors.surface, borderTopColor: '#e2ebfb', paddingTop: 6 },
   item: { borderRadius: 17, marginHorizontal: 2.5, paddingTop: 4, paddingBottom: 4, gap: 2 },
   badge: { backgroundColor: colors.dangerText, fontFamily: fonts.bold, fontSize: 10 },
   avatarRing: { borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent' },
