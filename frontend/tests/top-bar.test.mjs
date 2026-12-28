@@ -22,7 +22,7 @@ test('shipped changelog is real, well formed and parseable', () => {
 });
 
 test('changelog shows the four newest releases, newest first', () => {
-  const now = local(2026, 11, 28);
+  const now = new Date(Math.max(...releases.map(item => Date.parse(item.date))));
   const shown = latestReleases(releases, now);
   assert.equal(shown.length, 4);
   const expected = [...releases].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 4).map(item => item.id);
