@@ -8,6 +8,7 @@ from starlette.responses import JSONResponse
 from app.auth.config import get_settings
 from app.services.card_images import MAX_IMAGE_DATA_URL_LENGTH
 
+PROBE_PATHS = {'/api/health', '/api/live', '/api/ready', '/api/gwa/health', '/api/gwa/ready'}
 AUTH_BODY_LIMIT = 16 * 1024
 API_BODY_LIMIT = 64 * 1024
 CARD_BODY_LIMIT = 2 * MAX_IMAGE_DATA_URL_LENGTH + 256 * 1024
@@ -57,7 +58,7 @@ class PrivateResponseHeaders:
                         '/gwa/redoc', '/gwa/openapi.json'}:
                 await reject(404, 'Not found.')
                 return
-            if (path not in {'/api/health', '/api/gwa/health'} and
+            if (path not in PROBE_PATHS and
                     headers.get('host', '').lower() not in {urlsplit(origin).netloc.lower() for origin in settings.trusted_origins}):
                 await reject(400, 'Invalid request host.')
                 return

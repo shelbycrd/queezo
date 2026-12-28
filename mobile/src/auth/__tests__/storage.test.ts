@@ -47,5 +47,6 @@ describe('API base URL', () => {
     expect(() => parseApiUrl('ftp://x.example.com')).toThrow(/http/);
     expect(() => parseApiUrl('https://user:pw@x.example.com')).toThrow(/credentials/);
     expect(() => parseApiUrl('https://x.example.com/?a=1')).toThrow(/query/);
+    expect(() => parseApiUrl('https://x.example.com/api')).toThrow(/origin/);
   });
 });

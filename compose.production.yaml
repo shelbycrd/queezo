@@ -1,0 +1,44 @@
+x-production-auth: &production-auth
+  AUTH_ENV: production
+  AUTH_COOKIE_SECURE: "true"
+  AUTH_TRUSTED_ORIGINS: https://${QUEEZO_DOMAIN:?Set QUEEZO_DOMAIN}
+  AUTH_PUBLIC_SIGNUP: "false"
+x-rotated-logs: &rotated-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  frontend:
+    build:
+      target: production
+    environment:
+      QUEEZO_DOMAIN: ${QUEEZO_DOMAIN:?Set QUEEZO_DOMAIN}
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      - type: bind
+        source: ${QUEEZO_TLS_DIR:?Set QUEEZO_TLS_DIR}
+        target: /etc/queezo/tls
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${QUEEZO_ASSOCIATION_DIR:?Set QUEEZO_ASSOCIATION_DIR}
+        target: /etc/queezo/.well-known
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/api/ready && wget -q -O /dev/null http://127.0.0.1:8081/api/gwa/ready"]
+    logging: *rotated-logs
+  backend:
+    environment:
+      <<: *production-auth
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434}
+    logging: *rotated-logs
+  gwa:
+    environment: *production-auth
+    logging: *rotated-logs

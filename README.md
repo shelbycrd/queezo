@@ -81,4 +81,6 @@ Start a focus session and track your progress through the study and break cycle.
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md) for development, architecture, operations, and QA.
+- [Project context](docs/PROJECT_CONTEXT.md)
+- [Production deployment and rollback](docs/production/DEPLOY.md)
+- [Native mobile builds and App Links](docs/mobile/NATIVE_SETUP.md)

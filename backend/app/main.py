@@ -14,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db, get_db_factory, init_database
 from app.errors import validation_error
+from app.health import database_readiness
 from app.routers import activity, decks, friends, multiple_choice, profiles, study, study_rooms
 from app.routers import community, deadlines, export, push, schedule, search
 from app.logging_filters import install_ticket_redaction
@@ -88,3 +89,13 @@ async def unavailable(_, exc):
 def health(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"status": "ok"}
+
+
+@app.get("/api/live", tags=["Health"])
+def live():
+    return {"status": "ok"}
+
+
+@app.get("/api/ready", tags=["Health"])
+def ready(db: Session = Depends(get_db)):
+    return database_readiness(db)
