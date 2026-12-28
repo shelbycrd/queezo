@@ -101,6 +101,7 @@ async function until<T>(read: () => Promise<T>, done: (value: T) => boolean, ms 
     await new Promise((resolve) => setTimeout(resolve, 150));
     value = await read();
   }
+  if (!done(value)) throw new Error(`Timed out waiting for live state after ${ms} ms`);
   return value;
 }
 
@@ -279,7 +280,9 @@ run('Phase 5 live: social, community, tickets and cross-platform rooms (disposab
     anaLive.pause();
     const before = anaViews.length;
     anaLive.resume();
+    anaLive.resume(); // A duplicate active event must not create a competing connection.
     await until(async () => anaViews.length, (count) => count > before, 8000);
+    expect(anaViews[before].session?.id).toBe(sessionId);
     expect(anaViews.at(-1)?.session?.id).toBe(sessionId);
 
     // Revocation: Ben signs out; his open socket is closed by the server.
