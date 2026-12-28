@@ -54,7 +54,7 @@ export function DeckTile({ title, subtitle, colorKey, onPress, footer, accessibi
         </View>
         <View style={styles.body}>
           <Text variant="bodyStrong" numberOfLines={2} style={styles.title}>{title}</Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>{subtitle}</Text>
+          <Text variant="caption" tone="muted">{subtitle}</Text>
         </View>
       </Pressable>
       {footer ? <View style={styles.footer}>{footer}</View> : null}

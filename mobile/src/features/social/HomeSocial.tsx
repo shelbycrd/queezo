@@ -61,7 +61,8 @@ export function HomeExplore() {
     <View style={{ gap: spacing.sm }}>
       <SectionTitle title="Public Decks" action={<TextAction label="Explore all" accessibilityLabel="Explore all public decks"
         onPress={() => router.push({ pathname: '/flashcards', params: { tab: 'public' } })} />} />
-      {decks.isPending ? <SkeletonList rows={2} label="Loading public decks" /> : decks.isError ? (
+      {decks.isError && decks.data ? <Text tone="muted">{describeError(decks.error)}</Text> : null}
+      {decks.isPending ? <SkeletonList rows={2} label="Loading public decks" /> : decks.isError && !decks.data ? (
         <Text tone="muted">{describeError(decks.error)}</Text>
       ) : rows.length ? rows.map((row) => (
         <View key={row[0].share_token} style={styles.grid}>

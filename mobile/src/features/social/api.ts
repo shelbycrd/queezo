@@ -136,12 +136,12 @@ export function useFriends() {
   });
 }
 
-export function useCommunityDecks(q: string) {
+export function useCommunityDecks(q: string, enabled = true) {
   const { api, userId, signedIn } = useApi();
   return useQuery({
     queryKey: ['decks', userId, 'community', q],
     queryFn: ({ signal }) => api.get<SharedDeck[]>(`/api/community/decks${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`, { signal }),
-    enabled: signedIn,
+    enabled: signedIn && enabled,
   });
 }
 
