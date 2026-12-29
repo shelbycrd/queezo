@@ -62,5 +62,13 @@
     "setupFiles": [
       "<rootDir>/jest.setup.js"
     ]
+  },
+  "overrides": {
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    },
+    "parse5@^7.0.0": "8.1.1",
+    "glob@>=9.0.0 <14.0.6": "14.0.7",
+    "minimatch@>=7.0.0 <11.0.10": "11.0.10"
   }
 }
